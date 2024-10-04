@@ -4,6 +4,8 @@ use std::ops::Sub;
 use std::ops::Neg;
 use std::ops::Mul;
 use std::ops::Div;
+use crate::constants::{VECTOR_W, EPSILON};
+use std::cmp::PartialEq;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Vector {
@@ -12,7 +14,7 @@ pub struct Vector {
 
 impl Vector {
 	pub fn new(x: f64, y: f64, z: f64) -> Self {
-		Vector { coordinates: [x, y, z, 0.0] }
+		Vector { coordinates: [x, y, z, VECTOR_W] }
 	}
 
 	pub fn from_points(start: Point, end: Point) -> Self {
@@ -157,7 +159,129 @@ impl Div<f64> for Vector {
 	}
 }
 
+impl PartialEq for Vector {
+	fn eq(&self, other: &Self) -> bool {
+		(self.x() - other.x()).abs() < EPSILON &&
+		(self.y() - other.y()).abs() < EPSILON &&
+		(self.z() - other.z()).abs() < EPSILON
+	}
+}
 
 pub fn is_vector(tuple: [f64; 4]) -> bool {
 	tuple[3] == 0.0
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::point::{Point, is_point};
+
+	#[test]
+	fn test_vector_is_a_vector() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		assert!(is_vector(vector.coordinates));
+	}
+
+	#[test]
+	fn test_vector_is_not_a_point() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		assert!(!is_point(vector.coordinates));
+	}
+
+	#[test]
+	fn test_vector_coordinates() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		assert_eq!(vector.x(), 1.0);
+		assert_eq!(vector.y(), 2.0);
+		assert_eq!(vector.z(), 3.0);
+	}
+
+	#[test]
+	fn test_add_vector_and_point() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		let point = Point::new(4.0, 5.0, 6.0);
+		let result = vector + point;
+		assert_eq!(result.x(), 5.0);
+		assert_eq!(result.y(), 7.0);
+		assert_eq!(result.z(), 9.0);
+	}
+
+	#[test]
+	fn test_sub_vector_and_point() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		let point = Point::new(4.0, 5.0, 6.0);
+		let result = vector - point;
+		assert_eq!(result.x(), -3.0);
+		assert_eq!(result.y(), -3.0);
+		assert_eq!(result.z(), -3.0);
+	}
+
+	#[test]
+	fn test_sub_vector_and_vector() {
+		let vector1 = Vector::new(1.0, 2.0, 3.0);
+		let vector2 = Vector::new(4.0, 5.0, 6.0);
+		let result = vector1 - vector2;
+		assert_eq!(result.x(), -3.0);
+		assert_eq!(result.y(), -3.0);
+		assert_eq!(result.z(), -3.0);
+	}
+
+	#[test]
+	fn test_negate_vector() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		let result = -vector;
+		assert_eq!(result.x(), -1.0);
+		assert_eq!(result.y(), -2.0);
+		assert_eq!(result.z(), -3.0);
+	}
+
+	#[test]
+	fn test_mul_vector_by_scalar() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		let scalar = 2.0;
+		let result = vector * scalar;
+		assert_eq!(result.x(), 2.0);
+		assert_eq!(result.y(), 4.0);
+		assert_eq!(result.z(), 6.0);
+	}
+
+	#[test]
+	fn test_div_vector_by_scalar() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		let scalar = 2.0;
+		let result = vector / scalar;
+		assert_eq!(result.x(), 0.5);
+		assert_eq!(result.y(), 1.0);
+		assert_eq!(result.z(), 1.5);
+	}
+
+	#[test]
+	fn test_vector_magnitude() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		assert_eq!(vector.magnitude(), (1.0_f64 * 1.0 + 2.0 * 2.0 + 3.0 * 3.0).sqrt());
+	}
+
+	#[test]
+	fn test_vector_normalization() {
+		let vector = Vector::new(1.0, 2.0, 3.0);
+		let normalized = vector.normalize();
+		assert_eq!(normalized.magnitude(), 1.0);
+	}
+
+	#[test]
+	fn test_vector_dot_product() {
+		let vector1 = Vector::new(1.0, 2.0, 3.0);
+		let vector2 = Vector::new(4.0, 5.0, 6.0);
+		assert_eq!(vector1.dot(&vector2), 32.0);
+	}
+
+	#[test]
+	fn test_vector_cross_product() {
+		let vector1 = Vector::new(1.0, 2.0, 3.0);
+		let vector2 = Vector::new(4.0, 5.0, 6.0);
+		let result = vector1.cross(&vector2);
+		assert_eq!(result.x(), -3.0);
+		assert_eq!(result.y(), 6.0);
+		assert_eq!(result.z(), -3.0);
+	}
 }

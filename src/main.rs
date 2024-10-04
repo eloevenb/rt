@@ -3,9 +3,7 @@ use rt::point::Point;
 use rt::color::Color;
 use rt::canvas::Canvas;
 use rt::vector::Vector;
-use std::collections::VecDeque;
 use std::fs;
-use std::io::Write;
 
 const WIDTH: usize = 800;
 const HEIGHT: usize = 600;
