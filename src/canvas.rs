@@ -1,3 +1,5 @@
+use crate::color::Color;
+
 pub struct Canvas {
 	pixels: Vec<u32>,
 	width: usize,
@@ -11,6 +13,25 @@ impl Canvas {
 			width,
 			height
 		}
+	}
+
+	pub fn to_ppm(&self) -> String {
+		let mut ppm = String::new();
+		ppm.push_str(&format!("P3\n{} {}\n255\n", self.width, self.height));
+		for y in 0..self.height {
+			let mut row = String::new();
+			for x in 0..self.width {
+				let uint_color = self.get_pixel(x, y).unwrap();
+				let color = Color::from_u32(*uint_color);
+				let r = (color.red() * 255.0).round() as u8;
+				let g = (color.green() * 255.0).round() as u8;
+				let b = (color.blue() * 255.0).round() as u8;
+				row.push_str(&format!("{} {} {}\n", r, g, b));
+			}
+			ppm.push_str(&row);
+			ppm.push('\n');
+		}
+		ppm
 	}
 
 	pub fn width(&self) -> usize {
