@@ -5,6 +5,7 @@ use std::ops::Neg;
 use std::ops::Mul;
 use std::ops::Div;
 
+#[derive(Debug, Clone, Copy)]
 pub struct Vector {
 	pub coordinates: [f64; 4]
 }
@@ -44,6 +45,14 @@ impl Vector {
 			self.y() * other.z() - self.z() * other.y(),
 			self.z() * other.x() - self.x() * other.z(),
 			self.x() * other.y() - self.y() * other.x()
+		)
+	}
+
+	pub fn rotate(&self, angle: f64) -> Vector {
+		Vector::new(
+			self.x() * angle.cos() - self.y() * angle.sin(),
+			self.x() * angle.sin() + self.y() * angle.cos(),
+			self.z()
 		)
 	}
 

@@ -3,6 +3,7 @@ use std::ops::Add;
 use std::ops::Sub;
 use std::ops::Neg;
 
+#[derive(Debug, Clone, Copy)]
 pub struct Point {
 	pub coordinates: [f64; 4]
 }
