@@ -1,17 +1,20 @@
 use crate::point::Point;
 use crate::ray::Ray;
-use crate::intersection::{Intersection, Intersectable, intersections};
+use crate::intersection::{Intersection, intersections};
+use crate::object::Object;
 use std::cmp::PartialEq;
+use crate::matrix::Matrix;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Sphere {
 	center: Point,
 	radius: f64,
+	transform: Matrix,
 }
 
 impl Sphere {
-	pub fn new(center: Point, radius: f64) -> Self {
-		Self { center, radius }
+	pub fn new() -> Self {
+		Self { center: Point::new(0.0, 0.0, 0.0), radius: 1.0, transform: Matrix::identity(4, 4) }
 	}
 
 	pub fn get_center(&self) -> Point {
@@ -23,6 +26,7 @@ impl Sphere {
 	}
 
 	pub fn intersects(&self, ray: &Ray) -> Vec<Intersection<'_, Sphere>> {
+		let ray = ray.transform(self.get_transform().inverse());
 		let sphere_to_ray = ray.get_origin() - self.get_center();
 		let a = ray.get_direction().dot(&ray.get_direction());
 		let b = 2.0 * ray.get_direction().dot(&sphere_to_ray);
@@ -38,9 +42,15 @@ impl Sphere {
 	}
 }
 
-impl Intersectable for Sphere {
+impl Object for Sphere {
 	fn intersect(&self, ray: &Ray) -> Vec<Intersection<'_, Sphere>> {
 		self.intersects(ray)
+	}
+	fn get_transform(&self) -> &Matrix {
+		&self.transform
+	}
+	fn set_transform(&mut self, transform: &Matrix) {
+		self.transform = transform.clone();
 	}
 }
 
@@ -57,14 +67,14 @@ mod tests {
 
 	#[test]
 	fn test_sphere() {
-		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let sphere = Sphere::new();
 		assert_eq!(sphere.get_center(), Point::new(0.0, 0.0, 0.0));
 		assert_eq!(sphere.get_radius(), 1.0);
 	}
 
 	#[test]
 	fn test_intersect() {
-		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let sphere = Sphere::new();
 		let ray = Ray::new(Point::new(0.0, 0.0, -5.0), Vector::new(0.0, 0.0, 1.0));
 		let intersections = sphere.intersects(&ray);
 		assert_eq!(intersections.len(), 2);
@@ -76,7 +86,7 @@ mod tests {
 
 	#[test]
 	fn test_intersect_tangent() {
-		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let sphere = Sphere::new();
 		let ray = Ray::new(Point::new(0.0, 1.0, -5.0), Vector::new(0.0, 0.0, 1.0));
 		let intersections = sphere.intersects(&ray);
 		assert_eq!(intersections.len(), 2);
@@ -88,7 +98,7 @@ mod tests {
 
 	#[test]
 	fn test_intersect_miss() {
-		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let sphere = Sphere::new();
 		let ray = Ray::new(Point::new(0.0, 2.0, -5.0), Vector::new(0.0, 0.0, 1.0));
 		let intersections = sphere.intersects(&ray);
 		assert_eq!(intersections.len(), 0);
@@ -96,7 +106,7 @@ mod tests {
 
 	#[test]
 	fn test_intersect_inside() {
-		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let sphere = Sphere::new();
 		let ray = Ray::new(Point::new(0.0, 0.0, 0.0), Vector::new(0.0, 0.0, 1.0));
 		let intersections = sphere.intersects(&ray);
 		assert_eq!(intersections.len(), 2);
@@ -108,7 +118,7 @@ mod tests {
 
 	#[test]
 	fn test_intersect_behind() {
-		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let sphere = Sphere::new();
 		let ray = Ray::new(Point::new(0.0, 0.0, 5.0), Vector::new(0.0, 0.0, 1.0));
 		let intersections = sphere.intersects(&ray);
 		assert_eq!(intersections.len(), 2);
@@ -116,5 +126,35 @@ mod tests {
 		assert_eq!(intersections[1].get_t(), -4.0);
 		assert_eq!(intersections[0].get_object(), &sphere);
 		assert_eq!(intersections[1].get_object(), &sphere);
+	}
+
+	#[test]
+	fn test_transform() {
+		let mut sphere = Sphere::new();
+		let transform = Matrix::translation(2.0, 3.0, 4.0);
+		sphere.set_transform(&transform);
+		assert_eq!(sphere.get_transform(), &transform);
+	}
+
+	#[test]
+	fn test_intersect_scaled() {
+		let mut sphere = Sphere::new();
+		let transform = Matrix::scaling(2.0, 2.0, 2.0);
+		sphere.set_transform(&transform);
+		let ray = Ray::new(Point::new(0.0, 0.0, -5.0), Vector::new(0.0, 0.0, 1.0));
+		let intersections = sphere.intersects(&ray);
+		assert_eq!(intersections.len(), 2);
+		assert_eq!(intersections[0].get_t(), 3.0);
+		assert_eq!(intersections[1].get_t(), 7.0);
+	}
+
+	#[test]
+	fn test_intersect_translated() {
+		let mut sphere = Sphere::new();
+		let transform = Matrix::translation(5.0, 0.0, 0.0);
+		sphere.set_transform(&transform);
+		let ray = Ray::new(Point::new(0.0, 0.0, -5.0), Vector::new(0.0, 0.0, 1.0));
+		let intersections = sphere.intersects(&ray);
+		assert_eq!(intersections.len(), 0);
 	}
 }
