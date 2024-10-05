@@ -4,17 +4,20 @@ use crate::intersection::{Intersection, intersections};
 use crate::object::Object;
 use std::cmp::PartialEq;
 use crate::matrix::Matrix;
+use crate::vector::Vector;
+use crate::material::Material;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Sphere {
 	center: Point,
 	radius: f64,
 	transform: Matrix,
+	material: Material,
 }
 
 impl Sphere {
 	pub fn new() -> Self {
-		Self { center: Point::new(0.0, 0.0, 0.0), radius: 1.0, transform: Matrix::identity(4, 4) }
+		Self { center: Point::new(0.0, 0.0, 0.0), radius: 1.0, transform: Matrix::identity(4, 4), material: Material::new() }
 	}
 
 	pub fn get_center(&self) -> Point {
@@ -52,6 +55,19 @@ impl Object for Sphere {
 	fn set_transform(&mut self, transform: &Matrix) {
 		self.transform = transform.clone();
 	}
+	fn get_normal(&self, point: &Point) -> Vector {
+		let inverse_transform = self.get_transform().inverse();
+		let object_point = inverse_transform * *point;
+		let object_normal = object_point - Point::new(0.0, 0.0, 0.0);
+		let world_normal = inverse_transform.transpose() * object_normal;
+		world_normal.normalize()
+	}
+	fn get_material(&self) -> &Material {
+		&self.material
+	}
+	fn set_material(&mut self, material: &Material) {
+		self.material = material.clone();
+	}
 }
 
 impl PartialEq for Sphere {
@@ -64,6 +80,7 @@ impl PartialEq for Sphere {
 mod tests {
 	use super::*;
 	use crate::vector::Vector;
+	use std::f64::consts::PI;
 
 	#[test]
 	fn test_sphere() {
@@ -156,5 +173,66 @@ mod tests {
 		let ray = Ray::new(Point::new(0.0, 0.0, -5.0), Vector::new(0.0, 0.0, 1.0));
 		let intersections = sphere.intersects(&ray);
 		assert_eq!(intersections.len(), 0);
+	}
+
+	#[test]
+	fn test_normal_x() {
+		let sphere = Sphere::new();
+		let normal = sphere.get_normal(&Point::new(1.0, 0.0, 0.0));
+		assert_eq!(normal, Vector::new(1.0, 0.0, 0.0));
+	}
+
+	#[test]
+	fn test_normal_y() {
+		let sphere = Sphere::new();
+		let normal = sphere.get_normal(&Point::new(0.0, 1.0, 0.0));
+		assert_eq!(normal, Vector::new(0.0, 1.0, 0.0));
+	}
+
+	#[test]
+	fn test_normal_z() {
+		let sphere = Sphere::new();
+		let normal = sphere.get_normal(&Point::new(0.0, 0.0, 1.0));
+		assert_eq!(normal, Vector::new(0.0, 0.0, 1.0));
+	}
+
+	#[test]
+	fn test_normal_non_axial() {
+		let sphere = Sphere::new();
+		let normal = sphere.get_normal(&Point::new(0.0, 0.7071, 0.7071));
+		assert_eq!(normal, Vector::new(0.0, 0.7071, 0.7071));
+	}
+
+	#[test]
+	fn test_normal_is_normalized() {
+		let sphere = Sphere::new();
+		let normal = sphere.get_normal(&Point::new(0.0, 0.7071, 0.7071));
+		assert_eq!(normal, normal.normalize());
+	}
+
+	#[test]
+	fn test_normal_on_translated_sphere() {
+		let mut sphere = Sphere::new();
+		let transform = Matrix::translation(0.0, 1.0, 0.0);
+		sphere.set_transform(&transform);
+		let normal = sphere.get_normal(&Point::new(0.0, 1.7071, 0.7071));
+		assert_eq!(normal, Vector::new(0.0, 0.7071, 0.7071));
+	}
+
+	#[test]
+	fn test_normal_on_transformed_sphere() {
+		let mut sphere = Sphere::new();
+		let transform = Matrix::scaling(1.0, 0.5, 1.0) * Matrix::rotation_z(PI / 5.0);
+		sphere.set_transform(&transform);
+		let normal = sphere.get_normal(&Point::new(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0));
+		assert_eq!(normal, Vector::new(0.0, 0.97014, 0.24254));
+	}
+
+	#[test]
+	fn test_material() {
+		let mut sphere = Sphere::new();
+		let material = Material::new();
+		sphere.set_material(&material);
+		assert_eq!(sphere.get_material(), &material);
 	}
 }

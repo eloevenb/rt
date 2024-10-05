@@ -58,6 +58,10 @@ impl Vector {
 		)
 	}
 
+	pub fn reflect(&self, normal: &Vector) -> Vector {
+		*self - *normal * 2.0 * self.dot(normal)
+	}
+
 	pub fn x(&self) -> f64 {
 		self.coordinates[0]
 	}
@@ -283,5 +287,23 @@ mod tests {
 		assert_eq!(result.x(), -3.0);
 		assert_eq!(result.y(), 6.0);
 		assert_eq!(result.z(), -3.0);
+	}
+
+	#[test]
+	fn test_vector_reflect() {
+		let vector = Vector::new(1.0, -1.0, 0.0);
+		let normal = Vector::new(0.0, 1.0, 0.0);
+		let result = vector.reflect(&normal);
+		assert_eq!(result.x(), 1.0);
+		assert_eq!(result.y(), 1.0);
+		assert_eq!(result.z(), 0.0);
+	}
+
+	#[test]
+	fn test_vector_reflect_slanted_surface() {
+		let vector = Vector::new(0.0, -1.0, 0.0);
+		let normal = Vector::new((2.0_f64).sqrt() / 2.0, (2.0_f64).sqrt() / 2.0, 0.0);
+		let result = vector.reflect(&normal);
+		assert_eq!(result, Vector::new(1.0, 0.0, 0.0));
 	}
 }
