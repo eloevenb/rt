@@ -1,6 +1,6 @@
 use crate::ray::Ray;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Copy)]
 pub struct Intersection<'a, T: Intersectable + Clone> {
 	t: f64,
 	object: &'a T,
@@ -21,10 +21,25 @@ impl<'a, T: Intersectable + Clone> Intersection<'a, T> {
 }
 
 
+// Need to sort them by t so that lowest t is first
 pub fn intersections<'a, T: Intersectable + Clone>(
 	intersections: &[Intersection<'a, T>],
 ) -> Vec<Intersection<'a, T>> {
-	intersections.to_vec()
+	let mut intersections = intersections.to_vec();
+	intersections.sort_by(|a, b| a.get_t().partial_cmp(&b.get_t()).unwrap());
+	intersections
+}
+
+pub fn hit<'a, T: Intersectable + Clone + Copy>(intersections: &[Intersection<'a, T>]) -> Option<Intersection<'a, T>> {
+	let mut hit: Option<Intersection<'a, T>> = None;
+	for intersection in intersections {
+		if intersection.get_t() < 0.0 {
+			continue;
+		}
+		hit = Some(*intersection);
+		break;
+	}
+	hit
 }
 
 pub trait Intersectable: Clone {
@@ -56,5 +71,41 @@ mod tests {
 		assert_eq!(intersections.len(), 2);
 		assert_eq!(intersections[0].get_t(), 1.0);
 		assert_eq!(intersections[1].get_t(), 2.0);
+	}
+
+	#[test]
+	fn test_hit() {
+		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let intersection_1 = Intersection::new(1.0, &sphere);
+		let intersection_2 = Intersection::new(2.0, &sphere);
+		let hit = hit(&[intersection_1, intersection_2]);
+		match hit {
+			Some(hit) => assert_eq!(hit.get_t(), 1.0),
+			None => panic!("No hit found"),
+		}
+	}
+
+	#[test]
+	fn test_hit_with_negative_t() {
+		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let intersection_1 = Intersection::new(-1.0, &sphere);
+		let intersection_2 = Intersection::new(1.0, &sphere);
+		let hit = hit(&[intersection_1, intersection_2]);
+		match hit {
+			Some(hit) => assert_eq!(hit.get_t(), 1.0),
+			None => panic!("No hit found"),
+		}
+	}
+
+	#[test]
+	fn test_hit_with_all_negative_t() {
+		let sphere = Sphere::new(Point::new(0.0, 0.0, 0.0), 1.0);
+		let intersection_1 = Intersection::new(-2.0, &sphere);
+		let intersection_2 = Intersection::new(-1.0, &sphere);
+		let hit = hit(&[intersection_1, intersection_2]);
+		match hit {
+			None => (),
+			_ => panic!("Hit found"),
+		}
 	}
 }

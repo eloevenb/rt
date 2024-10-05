@@ -3,7 +3,7 @@ use crate::ray::Ray;
 use crate::intersection::{Intersection, Intersectable, intersections};
 use std::cmp::PartialEq;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Sphere {
 	center: Point,
 	radius: f64,
