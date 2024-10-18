@@ -22,7 +22,7 @@ impl Canvas {
 			let mut row = String::new();
 			for x in 0..self.width {
 				let uint_color = self.get_pixel(x, y).unwrap();
-				let color = Color::from_u32(*uint_color);
+				let color = Color::from_u32(uint_color);
 				let r = (color.red() * 255.0).round() as u8;
 				let g = (color.green() * 255.0).round() as u8;
 				let b = (color.blue() * 255.0).round() as u8;
@@ -52,9 +52,9 @@ impl Canvas {
 		self.pixels.fill(color);
 	}
 
-	pub fn get_pixel(&self, x: usize, y: usize) -> Option<&u32>{
+	pub fn get_pixel(&self, x: usize, y: usize) -> Option<u32>{
 		if x < self.width && y < self.height {
-			Some(&self.pixels[y * self.width + x])
+			Some(self.pixels[y * self.width + x])
 		} else {
 			None
 		}
@@ -88,6 +88,6 @@ mod tests {
 		let mut canvas = Canvas::new(10, 20);
 		let red = Color::new(1.0, 0.0, 0.0);
 		canvas.write_pixel(2, 3, red.to_u32());
-		assert_eq!(canvas.get_pixel(2, 3), Some(&red.to_u32()));
+		assert_eq!(canvas.get_pixel(2, 3), Some(red.to_u32()));
 	}
 }

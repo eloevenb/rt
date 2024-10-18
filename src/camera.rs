@@ -1,11 +1,13 @@
 use crate::matrix::Matrix;
 use crate::ray::Ray;
 use crate::tuple::Tuple;
+use crate::world::World;
+use crate::canvas::Canvas;
 
 #[derive(Debug)]
 pub struct Camera {
-	pub hsize: u32,
-	pub vsize: u32,
+	pub hsize: usize,
+	pub vsize: usize,
 	pub fov: f64,
 	pub transform: Matrix,
 	pub pixel_size: f64,
@@ -14,7 +16,11 @@ pub struct Camera {
 }
 
 impl Camera {
-	pub fn new(hsize: u32, vsize: u32, fov: f64) -> Self {
+	pub fn new(hsize: usize, vsize: usize, fov: f64) -> Self {
+		Camera::with_transform(hsize, vsize, fov, Matrix::identity(4, 4))
+	}
+
+	pub fn with_transform(hsize: usize, vsize: usize, fov: f64, transform: Matrix) -> Self {
 		let half_view = (fov / 2.0).tan();
 		let aspect = hsize as f64 / vsize as f64;
 		let half_width ;
@@ -30,16 +36,16 @@ impl Camera {
 			hsize,
 			vsize,
 			fov,
-			transform: Matrix::identity(4, 4),
+			transform,
 			pixel_size: half_width * 2.0 / hsize as f64,
 			half_width,
 			half_height
 		}
 	}
 
-	pub fn ray_for_pixel(&self, px: f64, py: f64) -> Ray {
-		let x_offset = (px + 0.5) * self.pixel_size;
-		let y_offset = (py + 0.5) * self.pixel_size;
+	pub fn ray_for_pixel(&self, px: usize, py: usize) -> Ray {
+		let x_offset = (px as f64 + 0.5) * self.pixel_size;
+		let y_offset = (py as f64 + 0.5) * self.pixel_size;
 
 		let world_x = self.half_width - x_offset;
 		let world_y = self.half_height - y_offset;
@@ -50,6 +56,18 @@ impl Camera {
 		let direction = (pixel - origin.clone()).normalize();
 		Ray::new(origin, direction)
 	}
+
+	pub fn render(&self, world: &World) -> Canvas {
+		let mut image = Canvas::new(self.hsize, self.vsize);
+		for y in 0..self.vsize - 1 {
+			for x in 0..self.hsize - 1 {
+				let ray = self.ray_for_pixel(x, y);
+				let color = world.color_at(&ray);
+				image.write_pixel(x, y, color.to_u32());
+			}
+		}
+		image
+	}
 }
 
 #[cfg(test)]
@@ -57,11 +75,12 @@ mod test {
 	use super::*;
 	use std::f64::consts::PI;
 	use crate::approx_eq;
+	use crate::color::Color;
 
 	#[test]
 	fn test_camera() {
-		let hsize = 160_u32;
-		let vsize = 120_u32;
+		let hsize = 160_usize;
+		let vsize = 120_usize;
 		let fov = PI / 2.0;
 		let camera = Camera::new(hsize, vsize, fov);
 		assert_eq!(camera.hsize, hsize);
@@ -72,38 +91,47 @@ mod test {
 
 	#[test]
 	fn test_camera_horizontal_canvas() {
-		let camera = Camera::new(200_u32, 125_u32, PI / 2.0);
+		let camera = Camera::new(200_usize, 125_usize, PI / 2.0);
 		assert!(approx_eq(camera.pixel_size, 0.01));
 	}
 
 	#[test]
 	fn test_camera_vertical_canvas() {
-		let camera = Camera::new(125_u32, 200_u32, PI / 2.0);
+		let camera = Camera::new(125_usize, 200_usize, PI / 2.0);
 		assert!(approx_eq(camera.pixel_size, 0.01));
 	}
 
 	#[test]
 	fn test_camera_center_ray() {
-		let camera = Camera::new(201_u32, 101_u32, PI / 2.0);
-		let ray = camera.ray_for_pixel(100.0, 50.0);
+		let camera = Camera::new(201_usize, 101_usize, PI / 2.0);
+		let ray = camera.ray_for_pixel(100, 50);
 		assert!(ray.origin.approx_eq(&Tuple::new_point(0.0, 0.0, 0.0)));
 		assert!(ray.direction.approx_eq(&Tuple::new_vector(0.0, 0.0, -1.0)));
 	}
 
 	#[test]
 	fn test_camera_corner_ray() {
-		let camera = Camera::new(201_u32, 101_u32, PI / 2.0);
-		let ray = camera.ray_for_pixel(0.0, 0.0);
+		let camera = Camera::new(201_usize, 101_usize, PI / 2.0);
+		let ray = camera.ray_for_pixel(0, 0);
 		assert!(ray.origin.approx_eq(&Tuple::new_point(0.0, 0.0, 0.0)));
 		assert!(ray.direction.approx_eq(&Tuple::new_vector(0.66519, 0.33259, -0.66851)));
 	}
 
 	#[test]
 	fn test_camera_transformed_ray() {
-		let mut camera = Camera::new(201_u32, 101_u32, PI / 2.0);
+		let mut camera = Camera::new(201_usize, 101_usize, PI / 2.0);
 		camera.transform = Matrix::rotation_y(PI / 4.0) * Matrix::translation(0.0, -2.0, 5.0);
-		let ray = camera.ray_for_pixel(100.0, 50.0);
+		let ray = camera.ray_for_pixel(100, 50);
 		assert!(ray.origin.approx_eq(&Tuple::new_point(0.0, 2.0, -5.0)));
 		assert!(ray.direction.approx_eq(&Tuple::new_vector(2.0_f64.sqrt() / 2.0, 0.0, - (2.0_f64.sqrt() / 2.0))));
+	}
+
+	#[test]
+	fn test_camera_render() {
+		let world = World::default();
+		let transform = Matrix::view_transform(&Tuple::new_point(0.0, 0.0, -5.0), &Tuple::new_point(0.0, 0.0, 0.0), &Tuple::new_vector(0.0, 1.0, 0.0));
+		let camera = Camera::with_transform(11, 11, PI / 2.0, transform);
+		let image = camera.render(&world);
+		assert_eq!(image.get_pixel(5, 5), Some(Color::new(0.38066, 0.47583, 0.2855).to_u32()));
 	}
 }
