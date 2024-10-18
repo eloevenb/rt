@@ -9,6 +9,7 @@ pub mod object;
 pub mod light;
 pub mod material;
 pub mod world;
+pub mod camera;
 
 fn approx_eq(a: f64, b: f64) -> bool {
 	(a - b).abs() < 1e-4
