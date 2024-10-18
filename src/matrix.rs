@@ -1,14 +1,13 @@
 use std::cmp::PartialEq;
 use std::ops::Mul;
 use crate::constants::EPSILON;
-use crate::point::Point;
-use crate::vector::Vector;
+use crate::tuple::Tuple;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Matrix {
-    data: [f64; 16],
-	height: usize,
-	width: usize,
+    pub data: [f64; 16],
+	pub height: usize,
+	pub width: usize,
 }
 
 impl Matrix {
@@ -54,7 +53,11 @@ impl Matrix {
 				result[j * self.height + i] = self.data[i * self.width + j];
 			}
 		}
-		Self::from_array(result, self.width, self.height)
+		Self { 
+			data: result,
+			height: self.width,
+			width: self.height,
+		}
 	}
 
 	pub fn determinant(&self) -> f64 {
@@ -200,45 +203,33 @@ impl Mul for Matrix {
 	}
 }
 
-impl Mul<Point> for Matrix {
-    type Output = Point;
+impl Mul<Tuple> for Matrix {
+    type Output = Tuple;
 
-    fn mul(self, other: Point) -> Self::Output {
-        let mut result = [0.0; 4];
-        for i in 0..4 {
-            result[i] = self.data[i * 4] * other.coordinates[0]
-                      + self.data[i * 4 + 1] * other.coordinates[1]
-                      + self.data[i * 4 + 2] * other.coordinates[2]
-                      + self.data[i * 4 + 3] * other.coordinates[3];
-        }
-        // Perform perspective division if w != 1
-        if result[3] != 1.0 && result[3] != 0.0 {
-            result[0] /= result[3];
-            result[1] /= result[3];
-            result[2] /= result[3];
-        }
-        Point::new(result[0], result[1], result[2])
-    }
-}
-
-impl Mul<Vector> for Matrix {
-    type Output = Vector;
-
-    fn mul(self, other: Vector) -> Self::Output {
-        let mut result = [0.0; 4];
-        for i in 0..4 {
-            result[i] = self.data[i * 4] * other.coordinates[0]
-                      + self.data[i * 4 + 1] * other.coordinates[1]
-                      + self.data[i * 4 + 2] * other.coordinates[2]
-                      + self.data[i * 4 + 3] * other.coordinates[3];
-        }
-        Vector::new(result[0], result[1], result[2])
+    fn mul(self, other: Tuple) -> Self::Output {
+		Tuple::new(
+			self.data[0] * other.coordinates[0] 
+				+ self.data[1] * other.coordinates[1] 
+				+ self.data[2] * other.coordinates[2] 
+				+ self.data[3] * other.coordinates[3],
+			self.data[4] * other.coordinates[0] 
+				+ self.data[5] * other.coordinates[1] 
+				+ self.data[6] * other.coordinates[2] 
+				+ self.data[7] * other.coordinates[3],
+			self.data[8] * other.coordinates[0] 
+				+ self.data[9] * other.coordinates[1] 
+				+ self.data[10] * other.coordinates[2] 
+				+ self.data[11] * other.coordinates[3],
+			self.data[12] * other.coordinates[0] 
+				+ self.data[13] * other.coordinates[1] 
+				+ self.data[14] * other.coordinates[2] 
+				+ self.data[15] * other.coordinates[3],
+		)
     }
 }
 
 #[cfg(test)]
 mod tests {
-	use crate::vector::Vector;
 	use std::f64::consts::PI;
 	use super::*;
 
@@ -503,110 +494,110 @@ mod tests {
 	#[test]
 	fn test_translate_point() {
 		let transform = Matrix::translation(5.0, -3.0, 2.0);
-		let point = Point::new(-3.0, 4.0, 5.0);
-		let result = Point::new(2.0, 1.0, 7.0);
-		assert_eq!(transform * point, result);
+		let point = Tuple::new_point(-3.0, 4.0, 5.0);
+		let result = Tuple::new_point(2.0, 1.0, 7.0);
+		assert!((transform * point).approx_eq(&result));
 	}
 
 	#[test]
 	fn test_translate_point_inverse() {
 		let transform = Matrix::translation(5.0, -3.0, 2.0);
 		let inverse = transform.inverse();
-		let point = Point::new(-3.0, 4.0, 5.0);
-		assert_eq!(inverse * point, Point::new(-8.0, 7.0, 3.0));
+		let point = Tuple::new_point(-3.0, 4.0, 5.0);
+		assert!((inverse * point).approx_eq(&Tuple::new_point(-8.0, 7.0, 3.0)));
 	}
 
 	#[test]
 	fn test_translate_vector() {
 		let transform = Matrix::translation(5.0, -3.0, 2.0);
-		let vector = Vector::new(-3.0, 4.0, 5.0);
-		assert_eq!(transform * vector, vector);
+		let vector = Tuple::new_vector(-3.0, 4.0, 5.0);
+		assert!((transform * vector.clone()).approx_eq(&vector));
 	}
 
 	#[test]
 	fn test_scaling_point() {
 		let transform = Matrix::scaling(2.0, 3.0, 4.0);
-		let point = Point::new(-4.0, 6.0, 8.0);
-		let result = Point::new(-8.0, 18.0, 32.0);
-		assert_eq!(transform * point, result);
+		let point = Tuple::new_point(-4.0, 6.0, 8.0);
+		let result = Tuple::new_point(-8.0, 18.0, 32.0);
+		assert!((transform * point).approx_eq(&result));
 	}
 
 	#[test]
 	fn test_scaling_vector() {
 		let transform = Matrix::scaling(2.0, 3.0, 4.0);
-		let vector = Vector::new(-4.0, 6.0, 8.0);
-		let result = Vector::new(-8.0, 18.0, 32.0);
-		assert_eq!(transform * vector, result);
+		let vector = Tuple::new_vector(-4.0, 6.0, 8.0);
+		let result = Tuple::new_vector(-8.0, 18.0, 32.0);
+		assert!((transform * vector).approx_eq(&result));
 	}
 
 	#[test]
 	fn test_scaling_inverse() {
 		let transform = Matrix::scaling(2.0, 3.0, 4.0);
 		let inverse = transform.inverse();
-		let vector = Vector::new(-4.0, 6.0, 8.0);
-		assert_eq!(inverse * vector, Vector::new(-2.0, 2.0, 2.0));
+		let vector = Tuple::new_vector(-4.0, 6.0, 8.0);
+		assert!((inverse * vector).approx_eq(&Tuple::new_vector(-2.0, 2.0, 2.0)));
 	}
 
 	#[test]
 	fn test_reflection() {
 		let transform = Matrix::scaling(-1.0, 1.0, 1.0);
-		let point = Point::new(2.0, 3.0, 4.0);
-		assert_eq!(transform * point, Point::new(-2.0, 3.0, 4.0));
+		let point = Tuple::new_point(2.0, 3.0, 4.0);
+		assert!((transform * point).approx_eq(&Tuple::new_point(-2.0, 3.0, 4.0)));
 	}
 
 	#[test]
 	fn test_rotation_x() {
-		let point = Point::new(0.0, 1.0, 0.0);
+		let point = Tuple::new_point(0.0, 1.0, 0.0);
 		let half_quarter = Matrix::rotation_x(PI / 4.0);
 		let full_quarter = Matrix::rotation_x(PI / 2.0);
-		assert_eq!(half_quarter * point, Point::new(0.0, 2_f64.sqrt() / 2.0, 2_f64.sqrt() / 2.0));
-		assert_eq!(full_quarter * point, Point::new(0.0, 0.0, 1.0));
+		assert!((half_quarter * point.clone()).approx_eq(&Tuple::new_point(0.0, 2_f64.sqrt() / 2.0, 2_f64.sqrt() / 2.0)));
+		assert!((full_quarter * point.clone()).approx_eq(&Tuple::new_point(0.0, 0.0, 1.0)));
 	}
 
 	#[test]
 	fn test_inverse_rotation_x() {
-		let point = Point::new(0.0, 1.0, 0.0);
+		let point = Tuple::new_point(0.0, 1.0, 0.0);
 		let half_quarter = Matrix::rotation_x(PI / 4.0);
 		let inverse = half_quarter.inverse();
-		assert_eq!(inverse * point, Point::new(0.0, 2_f64.sqrt() / 2.0, -2_f64.sqrt() / 2.0));
+		assert!((inverse * point.clone()).approx_eq(&Tuple::new_point(0.0, 2_f64.sqrt() / 2.0, -2_f64.sqrt() / 2.0)));
 	}
 
 	#[test]
 	fn test_rotation_y() {
-		let point = Point::new(0.0, 0.0, 1.0);
+		let point = Tuple::new_point(0.0, 0.0, 1.0);
 		let half_quarter = Matrix::rotation_y(PI / 4.0);
 		let full_quarter = Matrix::rotation_y(PI / 2.0);
-		assert_eq!(half_quarter * point, Point::new(2_f64.sqrt() / 2.0, 0.0, 2_f64.sqrt() / 2.0));
-		assert_eq!(full_quarter * point, Point::new(1.0, 0.0, 0.0));
+		assert!((half_quarter * point.clone()).approx_eq(&Tuple::new_point(2_f64.sqrt() / 2.0, 0.0, 2_f64.sqrt() / 2.0)));
+		assert!((full_quarter * point.clone()).approx_eq(&Tuple::new_point(1.0, 0.0, 0.0)));
 	}
 
 	#[test]
 	fn test_rotation_z() {
-		let point = Point::new(0.0, 1.0, 0.0);
+		let point = Tuple::new_point(0.0, 1.0, 0.0);
 		let half_quarter = Matrix::rotation_z(PI / 4.0);
 		let full_quarter = Matrix::rotation_z(PI / 2.0);
-		assert_eq!(half_quarter * point, Point::new(-2_f64.sqrt() / 2.0, 2_f64.sqrt() / 2.0, 0.0));
-		assert_eq!(full_quarter * point, Point::new(-1.0, 0.0, 0.0));
+		assert!((half_quarter * point.clone()).approx_eq(&Tuple::new_point(-2_f64.sqrt() / 2.0, 2_f64.sqrt() / 2.0, 0.0)));
+		assert!((full_quarter * point.clone()).approx_eq(&Tuple::new_point(-1.0, 0.0, 0.0)));
 	}
 	
 	#[test]
 	fn test_shearing() {
-		let point = Point::new(2.0, 3.0, 4.0);
+		let point = Tuple::new_point(2.0, 3.0, 4.0);
 		let transform = Matrix::shearing(1.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-		assert_eq!(transform * point, Point::new(5.0, 3.0, 4.0));
+		assert!((transform * point.clone()).approx_eq(&Tuple::new_point(5.0, 3.0, 4.0)));
 	}
 
 	#[test]
 	fn test_chaining() {
-		let point = Point::new(1.0, 0.0, 1.0);
+		let point = Tuple::new_point(1.0, 0.0, 1.0);
 		let a = Matrix::rotation_x(PI / 2.0);
 		let b = Matrix::scaling(5.0, 5.0, 5.0);
 		let c = Matrix::translation(10.0, 5.0, 7.0);
 		let p2 = a * point;
-		assert_eq!(p2, Point::new(1.0, -1.0, 0.0));
+		assert!(p2.approx_eq(&Tuple::new_point(1.0, -1.0, 0.0)));
 		let p3 = b * p2;
-		assert_eq!(p3, Point::new(5.0, -5.0, 0.0));
+		assert!(p3.approx_eq(&Tuple::new_point(5.0, -5.0, 0.0)));
 		let p4 = c * p3;
-		assert_eq!(p4, Point::new(15.0, 0.0, 7.0));
+		assert!(p4.approx_eq(&Tuple::new_point(15.0, 0.0, 7.0)));
 	}
 }

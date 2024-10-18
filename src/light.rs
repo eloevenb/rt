@@ -1,14 +1,14 @@
-use crate::point::Point;
 use crate::color::Color;
+use crate::tuple::Tuple;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct PointLight {
-	pub position: Point,
+	pub position: Tuple,
 	pub intensity: Color,
 }
 
 impl PointLight {
-	pub fn new(position: Point, intensity: Color) -> PointLight {
+	pub fn new(position: Tuple, intensity: Color) -> PointLight {
 		PointLight { position, intensity }
 	}
 }
@@ -19,8 +19,8 @@ mod tests {
 
 	#[test]
 	fn test_light_creation() {
-		let light = PointLight::new(Point::new(1.0, 2.0, 3.0), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(light.position, Point::new(1.0, 2.0, 3.0));
+		let light = PointLight::new(Tuple::new_point(1.0, 2.0, 3.0), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(light.position, Tuple::new_point(1.0, 2.0, 3.0));
 		assert_eq!(light.intensity, Color::new(1.0, 1.0, 1.0));
 	}
 }

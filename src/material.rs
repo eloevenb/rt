@@ -1,6 +1,5 @@
 use crate::color::Color;
-use crate::point::Point;
-use crate::vector::Vector;
+use crate::tuple::Tuple;
 use crate::light::PointLight;
 
 #[derive(Clone, Copy, Debug)]
@@ -67,7 +66,7 @@ impl Material {
 		self.shininess
 	}
 
-	pub fn lighting(&self, light: PointLight, position: Point, eye_vector: Vector, normal_vector: Vector) -> Color {
+	pub fn lighting(&self, light: PointLight, position: Tuple, eye_vector: Tuple, normal_vector: Tuple) -> Color {
 		let effective_color = self.color * light.intensity;
 		let light_vector = (light.position - position).normalize();
 		let ambient = effective_color * self.ambient;
@@ -119,10 +118,10 @@ mod tests {
 	#[test]
 	fn test_material_lighting_with_eye_between_light_and_surface() {
 		let material = Material::new();
-		let position = Point::new(0.0, 0.0, 0.0);
-		let eye_vector = Vector::new(0.0, 0.0, -1.0);
-		let normal_vector = Vector::new(0.0, 0.0, -1.0);
-		let light = PointLight::new(Point::new(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
+		let position = Tuple::new_point(0.0, 0.0, 0.0);
+		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		let result = material.lighting(light, position, eye_vector, normal_vector);
 		assert_eq!(result, Color::new(1.9, 1.9, 1.9));
 	}
@@ -130,10 +129,10 @@ mod tests {
 	#[test]
 	fn test_lighting_with_eye_between_light_and_surface_eye_offset_45_degrees() {
 		let material = Material::new();
-		let position = Point::new(0.0, 0.0, 0.0);
-		let eye_vector = Vector::new(0.0, 2.0_f64.sqrt() / 2.0, -(2.0_f64.sqrt() / 2.0));
-		let normal_vector = Vector::new(0.0, 0.0, -1.0);
-		let light = PointLight::new(Point::new(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
+		let position = Tuple::new_point(0.0, 0.0, 0.0);
+		let eye_vector = Tuple::new_vector(0.0, 2.0_f64.sqrt() / 2.0, -(2.0_f64.sqrt() / 2.0));
+		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		let result = material.lighting(light, position, eye_vector, normal_vector);
 		assert_eq!(result, Color::new(1.0, 1.0, 1.0));
 	}
@@ -141,10 +140,10 @@ mod tests {
 	#[test]
 	fn test_lighting_with_eye_opposite_surface() {
 		let material = Material::new();
-		let position = Point::new(0.0, 0.0, 0.0);
-		let eye_vector = Vector::new(0.0, 0.0, 1.0);
-		let normal_vector = Vector::new(0.0, 0.0, 1.0);
-		let light = PointLight::new(Point::new(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
+		let position = Tuple::new_point(0.0, 0.0, 0.0);
+		let eye_vector = Tuple::new_vector(0.0, 0.0, 1.0);
+		let normal_vector = Tuple::new_vector(0.0, 0.0, 1.0);
+		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		let result = material.lighting(light, position, eye_vector, normal_vector);
 		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
@@ -152,10 +151,10 @@ mod tests {
 	#[test]
 	fn test_lighting_with_eye_in_path_of_reflection_vector() {
 		let material = Material::new();
-		let position = Point::new(0.0, 0.0, 0.0);
-		let eye_vector = Vector::new(0.0, -(2.0_f64.sqrt() / 2.0), -(2.0_f64.sqrt() / 2.0));
-		let normal_vector = Vector::new(0.0, 0.0, -1.0);
-		let light = PointLight::new(Point::new(0.0, 10.0, -10.0), Color::new(1.0, 1.0, 1.0));
+		let position = Tuple::new_point(0.0, 0.0, 0.0);
+		let eye_vector = Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), -(2.0_f64.sqrt() / 2.0));
+		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let light = PointLight::new(Tuple::new_point(0.0, 10.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		let result = material.lighting(light, position, eye_vector, normal_vector);
 		assert_eq!(result, Color::new(1.6364, 1.6364, 1.6364));
 	}
@@ -163,10 +162,10 @@ mod tests {
 	#[test]
 	fn test_lighting_with_light_behind_surface() {
 		let material = Material::new();
-		let position = Point::new(0.0, 0.0, 0.0);
-		let eye_vector = Vector::new(0.0, 0.0, -1.0);
-		let normal_vector = Vector::new(0.0, 0.0, -1.0);
-		let light = PointLight::new(Point::new(0.0, 0.0, 10.0), Color::new(1.0, 1.0, 1.0));
+		let position = Tuple::new_point(0.0, 0.0, 0.0);
+		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let light = PointLight::new(Tuple::new_point(0.0, 0.0, 10.0), Color::new(1.0, 1.0, 1.0));
 		let result = material.lighting(light, position, eye_vector, normal_vector);
 		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
