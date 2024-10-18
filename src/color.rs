@@ -8,7 +8,7 @@ use crate::constants::EPSILON;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Color {
-	rgb: [f64; 3]
+	pub rgb: [f64; 3]
 }
 
 impl Color {

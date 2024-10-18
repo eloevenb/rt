@@ -25,11 +25,11 @@ fn main() {
     let mut sphere = Sphere::new();
     let mut sphere_material = Material::new();
     let mut angle = 0.0;
-    sphere_material.set_color(Color::new(1.0, 0.2, 0.3));
-    sphere_material.set_diffuse(0.5);
-    sphere_material.set_specular(0.6);
-    sphere_material.set_shininess(200.0);
-    sphere_material.set_ambient(0.4);
+    sphere_material.color = Color::new(1.0, 0.2, 0.3);
+    sphere_material.diffuse = 0.5;
+    sphere_material.specular = 0.6;
+    sphere_material.shininess = 200.0;
+    sphere_material.ambient = 0.4;
     sphere.set_material(&sphere_material);
     sphere.set_transform(&sphere_transform);
 
@@ -64,7 +64,7 @@ fn main() {
                     let point = ray.position(hit.t);
                     let normal = hit.object.get_normal(&point);
                     let eye = -ray.direction;
-                    let color = hit.object.get_material().lighting(light.clone(), point, eye, normal);
+                    let color = hit.object.get_material().lighting(&light, &point, &eye, &normal);
                     canvas.write_pixel(x, y, color.to_u32());
                 }
             }

@@ -10,9 +10,34 @@ pub struct Intersection<'a> {
 	pub object: &'a dyn Object,
 }
 
+#[derive(Debug)]
+pub struct Computations<'a> {
+	pub t: f64,
+	pub object: &'a dyn Object,
+	pub point: Tuple,
+	pub eye_vector: Tuple,
+	pub normal_vector: Tuple,
+	pub inside: bool
+}
+
+impl<'a> Computations<'a> {
+	pub fn new(t: f64, object: &'a dyn Object, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, inside: bool) -> Self {
+		Self { t, object, point, eye_vector, normal_vector, inside }
+	}
+}
+
 impl<'a> Intersection<'a> {
 	pub fn new(t: f64, object: &'a dyn Object) -> Self {
 		Self { t, object }
+	}
+
+	pub fn prepare_computations(&self, ray: &Ray) -> Computations {
+		let point = ray.position(self.t);
+		let normal = self.object.get_normal(&point);
+		let eye = -ray.direction.clone();
+		let inside = normal.dot(&eye) < 0.0;
+		let normal = if inside { -normal } else { normal };
+		Computations::new(self.t, self.object, point, eye, normal, inside)
 	}
 }
 
@@ -70,5 +95,31 @@ mod tests {
 			Intersection::new(-1.0, &sphere),
 		];
 		assert_eq!(hit(&intersections), None);
+	}
+
+	#[test]
+	fn test_prepare_computations_outside_intersection() {
+		let ray = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
+		let shape = Sphere::new();
+		let i = Intersection::new(4.0, &shape);
+		let comps = i.prepare_computations(&ray);
+		assert_eq!(comps.t, 4.0);
+		assert!(std::ptr::addr_eq(comps.object, &shape));
+		assert_eq!(comps.point, Tuple::new_point(0.0, 0.0, -1.0));
+		assert_eq!(comps.eye_vector, Tuple::new_vector(0.0, 0.0, -1.0));
+		assert_eq!(comps.normal_vector, Tuple::new_vector(0.0, 0.0, -1.0));
+		assert_eq!(comps.inside, false);
+	}
+
+	#[test]
+	fn test_prepare_computations_inside_intersection() {
+		let ray = Ray::new(Tuple::new_point(0.0, 0.0, 0.0), Tuple::new_vector(0.0, 0.0, 1.0));
+		let shape = Sphere::new();
+		let i = Intersection::new(1.0, &shape);
+		let comps = i.prepare_computations(&ray);
+		assert_eq!(comps.inside, true);
+		assert_eq!(comps.eye_vector, Tuple::new_vector(0.0, 0.0, -1.0));
+		assert_eq!(comps.point, Tuple::new_point(0.0, 0.0, 1.0));
+		assert_eq!(comps.normal_vector, Tuple::new_vector(0.0, 0.0, -1.0));
 	}
 }

@@ -172,6 +172,23 @@ impl Matrix {
 		matrix.set(2, 1, zy);
 		matrix
 	}
+
+	pub fn view_transform(from: &Tuple, to: &Tuple, up: &Tuple) -> Self {
+		let forward = (to.clone() - from.clone()).normalize();
+		let left = forward.cross(&up.normalize());
+		let true_up = left.cross(&forward);
+		let matrix = Matrix::from_array(
+			[
+				left.x(), left.y(), left.z(), 0.0,
+				true_up.x(), true_up.y(), true_up.z(), 0.0,
+				-(forward.x()), -(forward.y()), -(forward.z()), 0.0,
+				0.0, 0.0, 0.0, 1.0
+			],
+			4,
+			4
+		);
+		matrix * Matrix::translation(-from.x(), -from.y(), -from.z())
+	}
 }
 
 // allow a tolerance for floating point equality
@@ -599,5 +616,46 @@ mod tests {
 		assert!(p3.approx_eq(&Tuple::new_point(5.0, -5.0, 0.0)));
 		let p4 = c * p3;
 		assert!(p4.approx_eq(&Tuple::new_point(15.0, 0.0, 7.0)));
+	}
+
+	#[test]
+	fn test_view_transform_default_orientation() {
+		let from = Tuple::new_point(0.0, 0.0, 0.0);
+		let to = Tuple::new_point(0.0, 0.0, -1.0);
+		let up = Tuple::new_vector(0.0, 1.0, 0.0);
+		assert_eq!(Matrix::view_transform(&from, &to, &up), Matrix::identity(4, 4));
+	}
+
+	#[test]
+	fn test_view_transform_positive_z() {
+		let from = Tuple::new_point(0.0, 0.0, 0.0);
+		let to = Tuple::new_point(0.0, 0.0, 1.0);
+		let up = Tuple::new_vector(0.0, 1.0, 0.0);
+		assert_eq!(Matrix::view_transform(&from, &to, &up), Matrix::scaling(-1.0, 1.0, -1.0));
+	}
+
+	#[test]
+	fn test_view_transform_moves_world() {
+		let from = Tuple::new_point(0.0, 0.0, 8.0);
+		let to = Tuple::new_point(0.0, 0.0, 0.0);
+		let up = Tuple::new_vector(0.0, 1.0, 0.0);
+		assert_eq!(Matrix::view_transform(&from, &to, &up), Matrix::translation(0.0, 0.0, -8.0));
+	}
+
+	#[test]
+	fn test_view_transformation() {
+		let from = Tuple::new_point(1.0, 3.0, 2.0);
+		let to = Tuple::new_point(4.0, -2.0, 8.0);
+		let up = Tuple::new_vector(1.0, 1.0, 0.0);
+		assert_eq!(Matrix::view_transform(&from, &to, &up),
+			Matrix::from_array(
+				[-0.50709, 0.50709, 0.67612, -2.36643,
+				0.76772, 0.60609, 0.12122, -2.82843,
+				-0.35857, 0.59761, -0.71714, 0.00000,
+				0.00000, 0.00000, 0.00000, 1.00000],
+				4,
+				4
+			)
+		);
 	}
 }
