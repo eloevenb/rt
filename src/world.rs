@@ -1,7 +1,7 @@
 use crate::color::Color;
 use crate::light::PointLight;
-use crate::object::{Computations, Intersection, Object};
-use crate::sphere::Sphere;
+use crate::objects::{Computations, Intersection, Object};
+use crate::objects::sphere::Sphere;
 use crate::tuple::Tuple;
 use crate::ray::Ray;
 use crate::material::Material;

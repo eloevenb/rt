@@ -1,8 +1,9 @@
 use crate::tuple::Tuple;
 use crate::ray::Ray;
-use crate::object::{Object, Intersection};
+use super::{Object, Intersection};
 use crate::matrix::Matrix;
 use crate::material::Material;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Sphere {
 	pub transform: Matrix,
@@ -20,28 +21,17 @@ impl Object for Sphere {
 		&self.transform
 	}
 
-	fn get_transform_mut(&mut self) -> &mut Matrix {
-		&mut self.transform
-	}
-
 	fn set_transform(&mut self, transform: &Matrix) {
 		self.transform = transform.clone();
 	}
 
-	fn get_normal(&self, point: &Tuple) -> Tuple {
-		let inverse_transform = self.get_transform().inverse();
-		let object_point = inverse_transform.clone() * point.clone();
-		let object_normal = object_point - Tuple::new_point(0.0, 0.0, 0.0);
-		let world_normal = inverse_transform.clone().transpose() * object_normal;
-		world_normal.normalize()
+	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+		let object_normal = local_point.clone() - Tuple::new_point(0.0, 0.0, 0.0);
+		object_normal
 	}
 
 	fn get_material(&self) -> &Material {
 		&self.material
-	}
-
-	fn get_material_mut(&mut self) -> &mut Material {
-		&mut self.material
 	}
 
 	fn set_material(&mut self, material: &Material) {
@@ -168,35 +158,35 @@ mod tests {
 	#[test]
 	fn test_normal_x() {
 		let sphere = Sphere::new();
-		let normal = sphere.get_normal(&Tuple::new_point(1.0, 0.0, 0.0));
+		let normal = sphere.normal_at(&Tuple::new_point(1.0, 0.0, 0.0));
 		assert!((normal).approx_eq(&Tuple::new_vector(1.0, 0.0, 0.0)));
 	}
 
 	#[test]
 	fn test_normal_y() {
 		let sphere = Sphere::new();
-		let normal = sphere.get_normal(&Tuple::new_point(0.0, 1.0, 0.0));
+		let normal = sphere.normal_at(&Tuple::new_point(0.0, 1.0, 0.0));
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 	}
 
 	#[test]
 	fn test_normal_z() {
 		let sphere = Sphere::new();
-		let normal = sphere.get_normal(&Tuple::new_point(0.0, 0.0, 1.0));
+		let normal = sphere.normal_at(&Tuple::new_point(0.0, 0.0, 1.0));
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.0, 1.0)));
 	}
 
 	#[test]
 	fn test_normal_non_axial() {
 		let sphere = Sphere::new();
-		let normal = sphere.get_normal(&Tuple::new_point(0.0, 0.7071, 0.7071));
+		let normal = sphere.normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071));
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.7071, 0.7071)));
 	}
 
 	#[test]
 	fn test_normal_is_normalized() {
 		let sphere = Sphere::new();
-		let normal = sphere.get_normal(&Tuple::new_point(0.0, 0.7071, 0.7071));
+		let normal = sphere.normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071));
 		assert!((normal).approx_eq(&normal.normalize()));
 	}
 
@@ -205,7 +195,7 @@ mod tests {
 		let mut sphere = Sphere::new();
 		let transform = Matrix::translation(0.0, 1.0, 0.0);
 		sphere.set_transform(&transform);
-		let normal = sphere.get_normal(&Tuple::new_point(0.0, 1.7071, -0.7071));
+		let normal = sphere.normal_at(&Tuple::new_point(0.0, 1.7071, -0.7071));
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.7071, -0.7071)));
 	}
 
@@ -214,7 +204,8 @@ mod tests {
 		let mut sphere = Sphere::new();
 		let transform = Matrix::scaling(1.0, 0.5, 1.0) * Matrix::rotation_z(PI / 5.0);
 		sphere.set_transform(&transform);
-		let normal = sphere.get_normal(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0));
+		let normal = sphere.normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0));
+		println!("{:?}", normal);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.97014, 0.24254)));
 	}
 
