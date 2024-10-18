@@ -11,7 +11,7 @@ $(TARGET_DIR)/release/rt: src/*.rs
 test: $(TARGET_DIR)/debug/deps/unit_tests
 	$(CARGO) test
 
-$(TARGET_DIR)/debug/deps/unit_tests: tests/*.rs src/*.rs
+$(TARGET_DIR)/debug/deps/unit_tests: src/*.rs
 	$(CARGO) test --no-run
 
 clean:

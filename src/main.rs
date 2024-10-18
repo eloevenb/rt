@@ -1,24 +1,81 @@
 use minifb::{Key, Window, WindowOptions};
-use rt::point::Point;
+use rt::tuple::Tuple;
 use rt::color::Color;
-use rt::canvas::Canvas;
-use rt::vector::Vector;
-use std::collections::VecDeque;
+use rt::matrix::Matrix;
+use rt::sphere::Sphere;
+use rt::material::Material;
+use rt::light::PointLight;
+use rt::world::World;
+use rt::camera::Camera;
+use std::f64::consts::PI;
+use std::fs;
 
 const WIDTH: usize = 800;
 const HEIGHT: usize = 600;
 
 fn main() {
-    let mut trail: VecDeque<Point> = VecDeque::new();
-    let mut tick_count = 0;
-    let mut canvas = Canvas::new(WIDTH, HEIGHT);
-    let background_color = Color::new(0.0, 0.0, 0.0);
-    let trail_color = Color::new(0.7, 0.1, 0.2);
-    let speed = 1.0;
-    let mut delta = Vector::new(0.2, 0.3, 0.0) * speed;
-    let mut position = Point::new(0.0, 0.0, 0.0);
+    let mut world = World::new();
+    
+    let mut floor = Sphere::new();
+    floor.transform = Matrix::scaling(10.0, 0.01, 10.0);
+    floor.material = Material::new();
+    floor.material.color = Color::new(1.0, 0.9, 0.9);
+    floor.material.specular = 0.0;
 
-    canvas.fill(background_color.to_u32());
+    let mut left_wall = Sphere::new();
+    left_wall.transform = Matrix::translation(0.0, 0.0, 5.0) * Matrix::rotation_y(- PI / 4.0) * Matrix::rotation_x(PI / 2.0) * Matrix::scaling(10.0, 0.01, 10.0);
+    left_wall.material = Material::new();
+    left_wall.material.color = Color::new(1.0, 0.9, 0.9);
+    left_wall.material.specular = 0.0;
+
+    let mut right_wall = Sphere::new();
+    right_wall.transform = Matrix::translation(0.0, 0.0, 5.0) * Matrix::rotation_y(PI / 4.0) * Matrix::rotation_x(PI / 2.0) * Matrix::scaling(10.0, 0.01, 10.0);
+    right_wall.material = Material::new();
+    right_wall.material.color = Color::new(1.0, 0.9, 0.9);
+    right_wall.material.specular = 0.0;
+
+    let mut middle_sphere = Sphere::new();
+    middle_sphere.transform = Matrix::translation(-0.5, 1.0, 0.5);
+    middle_sphere.material = Material::new();
+    middle_sphere.material.color = Color::new(0.1, 1.0, 0.5);
+    middle_sphere.material.specular = 0.3;
+    middle_sphere.material.diffuse = 0.7;
+
+    let mut right_sphere = Sphere::new();
+    right_sphere.transform = Matrix::translation(1.5, 0.5, -0.5) * Matrix::scaling(0.5, 0.5, 0.5);
+    right_sphere.material = Material::new();
+    right_sphere.material.color = Color::new(0.5, 1.0, 0.1);
+    right_sphere.material.specular = 0.3;
+    right_sphere.material.diffuse = 0.7;
+
+    let mut left_sphere = Sphere::new();
+    left_sphere.transform = Matrix::translation(-1.5, 0.33, -0.75) * Matrix::scaling(0.33, 0.33, 0.33);
+    left_sphere.material = Material::new();
+    left_sphere.material.color = Color::new(1.0, 0.8, 0.1);
+    left_sphere.material.specular = 0.3;
+    left_sphere.material.diffuse = 0.7;
+
+    let light = PointLight::new(Tuple::new_point(-10.0, 10.0, -10.0), Color::new(0.5, 0.5, 0.5));
+
+    let second_light = PointLight::new(Tuple::new_point(10.0, 10.0, -10.0), Color::new(0.3, 0.0, 0.0));
+
+    let camera: Camera = Camera::with_transform(
+        WIDTH,
+        HEIGHT,
+        PI / 3.0,
+        Matrix::view_transform(&Tuple::new_point(0.0, 1.5, -5.0), &Tuple::new_point(0.0, 1.0, 0.0), &Tuple::new_vector(0.0, 1.0, 0.0))
+    );
+
+    world.objects.push(Box::new(floor));
+    world.objects.push(Box::new(left_wall));
+    world.objects.push(Box::new(right_wall));
+    world.objects.push(Box::new(middle_sphere));
+    world.objects.push(Box::new(right_sphere));
+    world.objects.push(Box::new(left_sphere));
+    world.lights.push(light);
+    world.lights.push(second_light);
+    let canvas = camera.render(&world);
+
     let mut window = Window::new(
         "Ray Tracer",
         WIDTH,
@@ -29,28 +86,8 @@ fn main() {
     });
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
-        tick_count += 1;
-        if tick_count >= 300 {
-            tick_count = 0;
-        } else if tick_count >= 200 {
-            delta = delta.rotate(0.01);
-        } else if tick_count >= 100 {
-            delta = delta.rotate(-0.01);
-        }
-        if trail.len() > 100 {
-            trail.pop_front();
-        }
-        trail.push_back(position);
-        position = position + delta;
-        canvas.fill(background_color.to_u32());
-        for point in trail.iter() {
-            canvas.write_pixel(point.x().floor() as usize, point.y().floor() as usize, trail_color.to_u32());
-        }
         window.update_with_buffer(canvas.get_pixels(), WIDTH, HEIGHT).unwrap();
-        if position.x() > WIDTH as f64 || position.x() < 0.0 || position.y() > HEIGHT as f64 || position.y() < 0.0 {
-            delta = delta.rotate(0.1);
-        }
     }
-
-
+    let ppm = canvas.to_ppm();
+    fs::write("output.ppm", ppm).unwrap();
 }
