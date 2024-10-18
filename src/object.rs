@@ -1,3 +1,4 @@
+use crate::constants::EPSILON;
 use crate::matrix::Matrix;
 use crate::material::Material;
 use crate::ray::Ray;
@@ -17,12 +18,14 @@ pub struct Computations<'a> {
 	pub point: Tuple,
 	pub eye_vector: Tuple,
 	pub normal_vector: Tuple,
-	pub inside: bool
+	pub inside: bool,
+	pub over_point: Tuple,
+	pub under_point: Tuple
 }
 
 impl<'a> Computations<'a> {
-	pub fn new(t: f64, object: &'a dyn Object, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, inside: bool) -> Self {
-		Self { t, object, point, eye_vector, normal_vector, inside }
+	pub fn new(t: f64, object: &'a dyn Object, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, inside: bool, over_point: Tuple, under_point: Tuple) -> Self {
+		Self { t, object, point, eye_vector, normal_vector, inside, over_point, under_point }
 	}
 }
 
@@ -37,7 +40,9 @@ impl<'a> Intersection<'a> {
 		let eye = -ray.direction.clone();
 		let inside = normal.dot(&eye) < 0.0;
 		let normal = if inside { -normal } else { normal };
-		Computations::new(self.t, self.object, point, eye, normal, inside)
+		let over_point = point.clone() + normal.clone() * EPSILON;
+		let under_point = point.clone() - normal.clone() * EPSILON;
+		Computations::new(self.t, self.object, point, eye, normal, inside, over_point, under_point)
 	}
 }
 
@@ -54,13 +59,18 @@ pub fn hit<'a>(intersections: &'a [Intersection]) -> Option<&'a Intersection<'a>
 
 pub trait Object : Debug{
 	fn get_transform(&self) -> &Matrix;
+	fn get_transform_mut(&mut self) -> &mut Matrix;
 	fn set_transform(&mut self, transform: &Matrix);
 	fn get_normal(&self, point: &Tuple) -> Tuple;
 	fn get_material(&self) -> &Material;
+	fn get_material_mut(&mut self) -> &mut Material;
 	fn set_material(&mut self, material: &Material);
-	fn intersect(&self, ray: &Ray) -> Vec<Intersection>;
+	fn local_intersect(&self, ray: &Ray) -> Vec<Intersection>;
+	fn intersect(&self, ray: &Ray) -> Vec<Intersection> {
+		let local_ray = ray.transform(self.get_transform().inverse());
+		self.local_intersect(&local_ray)
+	}
 }
-
 
 #[cfg(test)]
 mod tests {

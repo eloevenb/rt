@@ -54,7 +54,8 @@ impl World {
 	pub fn shade_hit(&self, comps: &Computations) -> Color {
 		let mut color = Color::new(0.0, 0.0, 0.0);
 		for light in &self.lights {
-			color = color + comps.object.get_material().lighting(&light, &comps.point, &comps.eye_vector, &comps.normal_vector);
+			let shadowed = self.is_shadowed(light, &comps.over_point);
+			color = color + comps.object.get_material().lighting(&light, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed);
 		}
 		color
 	}
@@ -62,17 +63,38 @@ impl World {
 	pub fn color_at(&self, ray: &Ray) -> Color {
 		let mut color = Color::new(0.0, 0.0, 0.0);
 		let intersections = self.intersect(ray);
-		if !intersections.is_empty() {
-			let comps = intersections[0].prepare_computations(ray);
+		let h = hit(&intersections);
+		if h.is_some() {
+			let comps = h.unwrap().prepare_computations(ray);
 			color = self.shade_hit(&comps);
 		}
 		color
 	}
+
+	pub fn is_shadowed(&self, light: &PointLight, point: &Tuple) -> bool {
+		let v = light.position.clone() - point.clone();
+		let distance = v.magnitude();
+		let direction = v.normalize();
+		let ray = Ray::new(point.clone(), direction);
+		let intersections = self.intersect(&ray);
+
+		let h = hit(&intersections);
+		if h.is_none() || h.unwrap().t >= distance {
+			false
+		} else {
+			true
+		}
+	}
+}
+
+fn hit<'a>(intersections: &'a Vec<Intersection>) -> Option<&'a Intersection<'a>> {
+    intersections.into_iter().find(|intersection| intersection.t >= 0.0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+	use crate::constants::EPSILON;
 
     #[test]
     fn test_new_world() {
@@ -139,5 +161,61 @@ mod tests {
 		world.objects[0].set_material(&outer_material);
 		world.objects[1].set_material(&inner_material);
 		assert_eq!(world.color_at(&ray), inner_material.color);
+	}
+
+	#[test]
+	fn test_is_shadowed_no_collinear_object() {
+		let world = World::default();
+		let p = Tuple::new_point(0.0, 10.0, 0.0);
+		assert!(!world.is_shadowed(&world.lights[0], &p));
+	}
+
+	#[test]
+	fn test_is_shadowed_behind_object() {
+		let world = World::default();
+		let p = Tuple::new_point(10.0, -10.0, 10.0);
+		assert!(world.is_shadowed(&world.lights[0], &p));
+	}
+
+	#[test]
+	fn test_is_shadowed_object_behind_light() {
+		let world = World::default();
+		let p = Tuple::new_point(-20.0, 20.0, -20.0);
+		assert!(!world.is_shadowed(&world.lights[0], &p));
+	}
+
+	#[test]
+	fn test_is_shadowed_between_light_and_object() {
+		let world = World::default();
+		let p = Tuple::new_point(-2.0, 2.0, -2.0);
+		assert!(!world.is_shadowed(&world.lights[0], &p));
+	}
+
+	#[test]
+	fn test_shade_hit_a_shadow() {
+		let mut world = World::new();
+		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
+		world.lights.push(light);
+		let sphere_1 = Sphere::new();
+		world.objects.push(Box::new(sphere_1));
+		let mut sphere_2 = Sphere::new();
+		sphere_2.transform = Matrix::translation(0.0, 0.0, 10.0);
+		world.objects.push(Box::new(sphere_2));
+		let r = Ray::new(Tuple::new_point(0.0, 0.0, 5.0), Tuple::new_vector(0.0, 0.0, 1.0));
+		let i = Intersection::new(4.0, &sphere_2);
+		let comps = i.prepare_computations(&r);
+		let color = world.shade_hit(&comps);
+		assert_eq!(color, Color::new(0.1, 0.1, 0.1));
+	}
+
+	#[test]
+	fn test_shade_hit_offest_point() {
+		let r = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
+		let mut s = Sphere::new();
+		s.set_transform(&Matrix::translation(0.0, 0.0, 1.0));
+		let i = Intersection::new(5.0, &s);
+		let comps = i.prepare_computations(&r);
+		assert!(comps.over_point.z() < -EPSILON / 2.0);
+		assert!(comps.point.z() > comps.over_point.z());
 	}
 }

@@ -19,9 +19,15 @@ impl Object for Sphere {
 	fn get_transform(&self) -> &Matrix {
 		&self.transform
 	}
+
+	fn get_transform_mut(&mut self) -> &mut Matrix {
+		&mut self.transform
+	}
+
 	fn set_transform(&mut self, transform: &Matrix) {
 		self.transform = transform.clone();
 	}
+
 	fn get_normal(&self, point: &Tuple) -> Tuple {
 		let inverse_transform = self.get_transform().inverse();
 		let object_point = inverse_transform.clone() * point.clone();
@@ -29,18 +35,23 @@ impl Object for Sphere {
 		let world_normal = inverse_transform.clone().transpose() * object_normal;
 		world_normal.normalize()
 	}
+
 	fn get_material(&self) -> &Material {
 		&self.material
+	}
+
+	fn get_material_mut(&mut self) -> &mut Material {
+		&mut self.material
 	}
 
 	fn set_material(&mut self, material: &Material) {
 		self.material = material.clone();
 	}
-	fn intersect(&self, ray: &Ray) -> Vec<Intersection> {
-		let ray = ray.transform(self.get_transform().inverse());
-		let sphere_to_ray = ray.origin.clone() - Tuple::new_point(0.0, 0.0, 0.0);
-		let a = ray.direction.dot(&ray.direction);
-		let b = 2.0 * ray.direction.dot(&sphere_to_ray);
+
+	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+		let sphere_to_ray = local_ray.origin.clone() - Tuple::new_point(0.0, 0.0, 0.0);
+		let a = local_ray.direction.dot(&local_ray.direction);
+		let b = 2.0 * local_ray.direction.dot(&sphere_to_ray);
 		let c = sphere_to_ray.dot(&sphere_to_ray) - 1.0;
 		let discriminant = b * b - 4.0 * a * c;
 		if discriminant < 0.0 {
