@@ -4,6 +4,8 @@ use crate::material::Material;
 use crate::ray::Ray;
 use crate::tuple::Tuple;
 use std::fmt::Debug;
+pub mod sphere;
+pub mod plane;
 
 #[derive(Debug)]
 pub struct Intersection<'a> {
@@ -36,7 +38,7 @@ impl<'a> Intersection<'a> {
 
 	pub fn prepare_computations(&self, ray: &Ray) -> Computations {
 		let point = ray.position(self.t);
-		let normal = self.object.get_normal(&point);
+		let normal = self.object.normal_at(&point);
 		let eye = -ray.direction.clone();
 		let inside = normal.dot(&eye) < 0.0;
 		let normal = if inside { -normal } else { normal };
@@ -59,23 +61,29 @@ pub fn hit<'a>(intersections: &'a [Intersection]) -> Option<&'a Intersection<'a>
 
 pub trait Object : Debug{
 	fn get_transform(&self) -> &Matrix;
-	fn get_transform_mut(&mut self) -> &mut Matrix;
 	fn set_transform(&mut self, transform: &Matrix);
-	fn get_normal(&self, point: &Tuple) -> Tuple;
+	fn local_normal_at(&self, local_point: &Tuple) -> Tuple;
 	fn get_material(&self) -> &Material;
-	fn get_material_mut(&mut self) -> &mut Material;
 	fn set_material(&mut self, material: &Material);
-	fn local_intersect(&self, ray: &Ray) -> Vec<Intersection>;
+	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection>;
 	fn intersect(&self, ray: &Ray) -> Vec<Intersection> {
 		let local_ray = ray.transform(self.get_transform().inverse());
 		self.local_intersect(&local_ray)
+	}
+	fn normal_at(&self, world_point: &Tuple) -> Tuple {
+		let inverse_transform = self.get_transform().inverse();
+		let local_point = inverse_transform * world_point.clone();
+		let local_normal = self.local_normal_at(&local_point);
+		let mut world_normal = inverse_transform.transpose() * local_normal;
+		world_normal.coordinates[3] = 0.0;
+		world_normal.normalize()
 	}
 }
 
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use crate::sphere::Sphere;
+	use crate::objects::sphere::Sphere;
 
 	#[test]
 	fn test_hit() {

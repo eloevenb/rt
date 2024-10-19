@@ -1,0 +1,33 @@
+use super::Pattern;
+use crate::color::Color;
+use crate::matrix::Matrix;
+use crate::tuple::Tuple;
+
+#[derive(Debug)]
+pub struct RadialGradientPattern {
+	a: Box<dyn Pattern>,
+	b: Box<dyn Pattern>,
+	transform: Matrix
+}
+
+impl RadialGradientPattern {
+	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> RadialGradientPattern {
+		Self { a, b, transform: Matrix::identity(4, 4) }
+	}
+}
+
+impl Pattern for RadialGradientPattern {
+	fn pattern_at(&self, point: &Tuple) -> Color {
+		let local_point = self.transform.inverse() * point.clone();
+		let fraction = (local_point.z().powi(2) + local_point.x().powi(2)).sqrt() / 2.0;
+		self.a.pattern_at(&local_point) + (self.b.pattern_at(&local_point) - self.a.pattern_at(&local_point)) * fraction
+	}
+
+	fn get_transform(&self) -> &Matrix {
+		&self.transform
+	}
+
+	fn set_transform(&mut self, transform: Matrix) {
+		self.transform = transform
+	}
+}

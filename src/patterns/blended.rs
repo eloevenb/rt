@@ -1,0 +1,32 @@
+use super::Pattern;
+use crate::color::Color;
+use crate::matrix::Matrix;
+use crate::tuple::Tuple;
+
+#[derive(Debug)]
+pub struct BlendedPattern {
+	a: Box<dyn Pattern>,
+	b: Box<dyn Pattern>,
+	transform: Matrix
+}
+
+impl BlendedPattern {
+	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> BlendedPattern {
+		Self { a, b, transform: Matrix::identity(4, 4) }
+	}
+}
+
+impl Pattern for BlendedPattern {
+	fn pattern_at(&self, point: &Tuple) -> Color {
+		let local_point = self.transform.inverse() * point.clone();
+		(self.a.pattern_at(&local_point) + self.b.pattern_at(&local_point)) * 0.5
+	}
+
+	fn get_transform(&self) -> &Matrix {
+		&self.transform
+	}
+
+	fn set_transform(&mut self, transform: Matrix) {
+		self.transform = transform
+	}
+}

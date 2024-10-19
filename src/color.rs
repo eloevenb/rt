@@ -12,6 +12,12 @@ pub struct Color {
 }
 
 impl Color {
+	pub const BLACK: Color = Self { rgb: [0.0, 0.0, 0.0] };
+	pub const WHITE: Color = Self { rgb: [1.0, 1.0, 1.0] };
+	pub const RED: Color = Self { rgb: [1.0, 0.0, 0.0] };
+	pub const GREEN: Color = Self { rgb: [0.0, 1.0, 0.0] };
+	pub const BLUE: Color = Self { rgb: [0.0, 0.0, 1.0] };
+
 	pub fn new(red: f64, green: f64, blue: f64) -> Self {
 		Color { rgb: [red, green, blue] }
 	}

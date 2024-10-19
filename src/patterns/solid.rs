@@ -1,0 +1,30 @@
+use super::Pattern;
+use crate::color::Color;
+use crate::matrix::Matrix;
+use crate::tuple::Tuple;
+
+#[derive(Debug)]
+pub struct SolidPattern {
+	a: Color,
+	transform: Matrix
+}
+
+impl SolidPattern {
+	pub fn new(a: Color) -> SolidPattern {
+		Self { a, transform: Matrix::identity(4, 4) }
+	}
+}
+
+impl Pattern for SolidPattern {
+	fn pattern_at(&self, _point: &Tuple) -> Color {
+		self.a
+	}
+
+	fn get_transform(&self) -> &Matrix {
+		&self.transform
+	}
+
+	fn set_transform(&mut self, transform: Matrix) {
+		self.transform = transform
+	}
+}
