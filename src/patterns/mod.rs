@@ -6,6 +6,10 @@ pub mod stripe;
 pub mod gradient;
 pub mod ring;
 pub mod checker;
+pub mod radial_gradient;
+pub mod solid;
+pub mod blended;
+pub mod perlin_noise;
 use std::fmt::Debug;
 
 pub trait Pattern: Send + Sync + Debug {

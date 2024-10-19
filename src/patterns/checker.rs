@@ -5,13 +5,13 @@ use crate::color::Color;
 
 #[derive(Debug)]
 pub struct CheckerPattern {
-	a: Color,
-	b: Color,
+	a: Box<dyn Pattern>,
+	b: Box<dyn Pattern>,
 	transform: Matrix
 }
 
 impl CheckerPattern {
-	pub fn new(a: Color, b: Color) -> Self {
+	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> Self {
 		Self { a, b, transform: Matrix::identity(4, 4)}
 	}
 }
@@ -26,10 +26,11 @@ impl Pattern for CheckerPattern {
 	}
 
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		if (point.x().floor() + point.y().floor() + point.z().floor()) % 2.0 == 0.0 {
-			self.a
+		let local_point = self.transform.inverse() * point.clone();
+		if (local_point.x().floor() + local_point.y().floor() + local_point.z().floor()) % 2.0 == 0.0 {
+			self.a.pattern_at(&local_point)
 		} else {
-			self.b
+			self.b.pattern_at(&local_point)
 		}
 	}
 }
@@ -37,10 +38,11 @@ impl Pattern for CheckerPattern {
 #[cfg(test)]
 mod test {
 	use super::*;
+	use crate::patterns::solid::SolidPattern;
 
 	#[test]
 	fn test_checker_pattern_repeats_in_x() {
-		let checker_pattern = CheckerPattern::new(Color::WHITE, Color::BLACK);
+		let checker_pattern = CheckerPattern::new(Box::new(SolidPattern::new(Color::WHITE)), Box::new(SolidPattern::new(Color::BLACK)));
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::WHITE);
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.99, 0.0, 0.0)), Color::WHITE);
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(1.01, 0.0, 0.0)), Color::BLACK);
@@ -48,7 +50,7 @@ mod test {
 
 	#[test]
 	fn test_checker_pattern_repeats_in_y() {
-		let checker_pattern = CheckerPattern::new(Color::WHITE, Color::BLACK);
+		let checker_pattern = CheckerPattern::new(Box::new(SolidPattern::new(Color::WHITE)), Box::new(SolidPattern::new(Color::BLACK)));
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::WHITE);
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 0.99, 0.0)), Color::WHITE);
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 1.01, 0.0)), Color::BLACK);
@@ -56,7 +58,7 @@ mod test {
 
 	#[test]
 	fn test_checker_pattern_repeats_in_z() {
-		let checker_pattern = CheckerPattern::new(Color::WHITE, Color::BLACK);
+		let checker_pattern = CheckerPattern::new(Box::new(SolidPattern::new(Color::WHITE)), Box::new(SolidPattern::new(Color::BLACK)));
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::WHITE);
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.99)), Color::WHITE);
 		assert_eq!(checker_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 1.01)), Color::BLACK);

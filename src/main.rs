@@ -1,4 +1,5 @@
 use minifb::{Key, Window, WindowOptions};
+use rt::patterns::gradient::GradientPattern;
 use rt::tuple::Tuple;
 use rt::color::Color;
 use rt::matrix::Matrix;
@@ -12,10 +13,13 @@ use std::f64::consts::PI;
 use std::fs;
 use std::sync::Arc;
 use rt::patterns::stripe::StripePattern;
-use rt::patterns::gradient::GradientPattern;
 use rt::patterns::ring::RingPattern;
 use rt::patterns::checker::CheckerPattern;
+use rt::patterns::radial_gradient::RadialGradientPattern;
+use rt::patterns::solid::SolidPattern;
+use rt::patterns::blended::BlendedPattern;
 use rt::patterns::Pattern;
+use rt::patterns::perlin_noise::PerlinNoisePattern;
 const WIDTH: usize = 800;
 const HEIGHT: usize = 600;
 
@@ -26,15 +30,29 @@ fn main() {
     floor.material = Material::new();
     floor.material.color = Color::new(1.0, 0.4, 0.4);
     floor.material.specular = 0.0;
-    let mut floor_pattern = CheckerPattern::new(Color::GREEN, Color::WHITE);
-    floor_pattern.set_transform(Matrix::rotation_y(PI / 4.0));
-    floor.material.pattern = Some(Arc::new(floor_pattern));
+    let mut floor_a = StripePattern::new(
+        Box::new(SolidPattern::new(Color::GREEN)),
+        Box::new(SolidPattern::new(Color::WHITE))
+    );
+    let mut floor_b = StripePattern::new(
+        Box::new(SolidPattern::new(Color::BLACK)),
+        Box::new(SolidPattern::new(Color::RED))
+    );
+    floor_a.set_transform(Matrix::rotation_y(PI / 4.0) * Matrix::scaling(0.1, 0.1, 0.1));
+    floor_b.set_transform(Matrix::rotation_y(-PI / 4.0) * Matrix::scaling(0.1, 0.1, 0.1));
+    let floor_pattern = CheckerPattern::new(Box::new(floor_a), Box::new(floor_b));
+    let perlin_floor = PerlinNoisePattern::new(Box::new(floor_pattern), 1);
+    floor.material.pattern = Some(Arc::new(perlin_floor));
 
     let mut left_wall = Plane::new();
     left_wall.transform = Matrix::translation(0.0, 0.0, 5.0) * Matrix::rotation_y(-PI / 4.0) * Matrix::rotation_x(PI / 2.0);
     left_wall.material = Material::new();
     left_wall.material.color = Color::WHITE;
     left_wall.material.specular = 0.0;
+    let mut blended_pattern = BlendedPattern::new(Box::new(SolidPattern::new(Color::RED)), Box::new(SolidPattern::new(Color::WHITE)));
+    blended_pattern.set_transform(Matrix::rotation_y(PI / 4.0) * Matrix::scaling(0.1, 0.1, 0.1));
+    let perlin_left_wall = PerlinNoisePattern::new(Box::new(blended_pattern), 1);
+    left_wall.material.pattern = Some(Arc::new(perlin_left_wall));
 
     let mut right_wall = Plane::new();
     right_wall.transform = Matrix::translation(0.0, 0.0, 5.0) * Matrix::rotation_y(PI / 4.0) * Matrix::rotation_x(PI / 2.0);
@@ -54,9 +72,10 @@ fn main() {
     middle_sphere.material.color = Color::new(0.1, 1.0, 0.5);
     middle_sphere.material.specular = 0.3;
     middle_sphere.material.diffuse = 0.7;
-    let mut ring_pattern = RingPattern::new(Color::RED, Color::WHITE);
-    ring_pattern.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::rotation_z(PI / 2.0) * Matrix::rotation_y(PI / 6.0)* Matrix::scaling(0.2, 0.2, 0.2));
-    middle_sphere.material.pattern = Some(Arc::new(ring_pattern));
+    let mut ring_pattern = RingPattern::new(Box::new(SolidPattern::new(Color::RED)), Box::new(SolidPattern::new(Color::WHITE)));
+    ring_pattern.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::rotation_z(PI / 2.0) * Matrix::rotation_y(PI / 6.0) * Matrix::scaling(0.2, 0.2, 0.2));
+    let perlin_middle_sphere = PerlinNoisePattern::new(Box::new(ring_pattern), 1);
+    middle_sphere.material.pattern = Some(Arc::new(perlin_middle_sphere));
 
     let mut right_sphere = Sphere::new();
     right_sphere.transform = Matrix::translation(1.5, 0.5, -0.5) * Matrix::scaling(0.5, 0.5, 0.5);
@@ -64,9 +83,10 @@ fn main() {
     right_sphere.material.color = Color::new(0.5, 1.0, 0.1);
     right_sphere.material.specular = 0.3;
     right_sphere.material.diffuse = 0.7;
-    let mut gradient_pattern = GradientPattern::new(Color::new(1.0, 0.0, 0.0), Color::new(0.0, 1.0, 0.0));
-    gradient_pattern.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::scaling(0.8, 0.8, 0.8));
-    right_sphere.material.pattern = Some(Arc::new(gradient_pattern));
+    let mut radial_gradient = RadialGradientPattern::new(Box::new(SolidPattern::new(Color::new(1.0, 0.0, 0.0))), Box::new(SolidPattern::new(Color::new(0.0, 1.0, 0.0))));
+    radial_gradient.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::rotation_z(PI / 2.0));
+    let perlin_right_sphere = PerlinNoisePattern::new(Box::new(radial_gradient), 1);
+    right_sphere.material.pattern = Some(Arc::new(perlin_right_sphere));
 
     let mut left_sphere = Sphere::new();
     left_sphere.transform = Matrix::translation(-1.0, 0.33, -1.75) * Matrix::scaling(0.33, 0.33, 0.33);
@@ -74,9 +94,9 @@ fn main() {
     left_sphere.material.color = Color::new(1.0, 0.8, 0.1);
     left_sphere.material.specular = 0.3;
     left_sphere.material.diffuse = 0.7;
-    let mut stripe_pattern = StripePattern::new(Color::new(1.0, 1.0, 1.0), Color::new(0.0, 0.0, 0.0));
-    stripe_pattern.set_transform(Matrix::scaling(0.1, 0.1, 0.1));
-    left_sphere.material.pattern = Some(Arc::new(stripe_pattern));
+    let left_pattern = CheckerPattern::new(Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))), Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))));
+    let perlin_left_sphere = PerlinNoisePattern::new(Box::new(left_pattern), 1);
+    left_sphere.material.pattern = Some(Arc::new(perlin_left_sphere));
 
     let light = PointLight::new(Tuple::new_point(-7.0, 2.9, -7.0), Color::new(0.5, 0.5, 0.5));
 

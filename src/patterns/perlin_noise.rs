@@ -1,0 +1,43 @@
+use super::Pattern;
+use crate::color::Color;
+use crate::matrix::Matrix;
+use crate::tuple::Tuple;
+use noise::{NoiseFn, Perlin};
+
+#[derive(Debug)]
+pub struct PerlinNoisePattern {
+	transform: Matrix,
+	pattern: Box<dyn Pattern>,
+	noise: Perlin
+}
+
+impl PerlinNoisePattern {
+	pub fn new(pattern: Box<dyn Pattern>, seed: u32) -> PerlinNoisePattern {
+		Self { transform: Matrix::identity(4, 4), pattern, noise: Perlin::new(seed) }
+	}
+}
+
+impl Pattern for PerlinNoisePattern {
+	fn pattern_at(&self, point: &Tuple) -> Color {
+		let mut local_point = self.transform.inverse() * point.clone();
+		
+		let noise_value_x = self.noise.get([local_point.x(), local_point.y(), local_point.z()]);
+		let noise_value_y = self.noise.get([local_point.y(), local_point.z(), local_point.x()]);
+		let noise_value_z = self.noise.get([local_point.z(), local_point.x(), local_point.y()]);
+		let jitter_amount = 0.5;
+
+		local_point.coordinates[0] += noise_value_x * jitter_amount;
+		local_point.coordinates[1] += noise_value_y * jitter_amount;
+		local_point.coordinates[2] += noise_value_z * jitter_amount;
+		
+		self.pattern.pattern_at(&local_point)
+	}
+
+	fn get_transform(&self) -> &Matrix {
+		&self.transform
+	}
+
+	fn set_transform(&mut self, transform: Matrix) {
+		self.transform = transform
+	}
+}

@@ -5,23 +5,25 @@ use crate::tuple::Tuple;
 
 #[derive(Debug)]
 pub struct RingPattern {
-	a: Color,
-	b: Color,
+	a: Box<dyn Pattern>,
+	b: Box<dyn Pattern>,
 	transform: Matrix
 }
 
 impl RingPattern {
-	pub fn new(a: Color, b: Color) -> RingPattern {
+	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> RingPattern {
 		Self { a, b, transform: Matrix::identity(4, 4) }
 	}
 }
 
 impl Pattern for RingPattern {
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		if (point.z().powi(2) + point.x().powi(2)).sqrt().floor() % 2.0 == 0.0 {
-			self.a
+		let local_point = self.transform.inverse() * point.clone();
+		let distance = (local_point.x().powi(2) + local_point.z().powi(2)).sqrt();
+		if distance.floor() as i32 % 2 == 0 {
+			self.a.pattern_at(&local_point)
 		} else {
-			self.b
+			self.b.pattern_at(&local_point)
 		}
 	}
 
@@ -30,17 +32,18 @@ impl Pattern for RingPattern {
 	}
 
 	fn set_transform(&mut self, transform: Matrix) {
-		self.transform = transform
+		self.transform = transform;
 	}
 }
 
 #[cfg(test)]
 mod test {
+	use crate::patterns::solid::SolidPattern;
 	use super::*;
 
 	#[test]
 	fn test_ring_pattern_extends_in_x_and_z() {
-		let ring_pattern = RingPattern::new(Color::WHITE, Color::BLACK);
+		let ring_pattern = RingPattern::new(Box::new(SolidPattern::new(Color::WHITE)), Box::new(SolidPattern::new(Color::BLACK)));
 		assert_eq!(ring_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::WHITE);
 		assert_eq!(ring_pattern.pattern_at(&Tuple::new_point(1.0, 0.0, 0.0)), Color::BLACK);
 		assert_eq!(ring_pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 1.0)), Color::BLACK);
