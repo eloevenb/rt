@@ -205,7 +205,6 @@ mod tests {
 		let transform = Matrix::scaling(1.0, 0.5, 1.0) * Matrix::rotation_z(PI / 5.0);
 		sphere.set_transform(&transform);
 		let normal = sphere.normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0));
-		println!("{:?}", normal);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.97014, 0.24254)));
 	}
 

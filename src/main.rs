@@ -1,5 +1,4 @@
 use minifb::{Key, Window, WindowOptions};
-use rt::patterns::gradient::GradientPattern;
 use rt::tuple::Tuple;
 use rt::color::Color;
 use rt::matrix::Matrix;
@@ -59,6 +58,7 @@ fn main() {
     right_wall.material = Material::new();
     right_wall.material.color = Color::WHITE;
     right_wall.material.specular = 0.0;
+    right_wall.material.reflective = 1.0;
 
     let mut ceiling = Plane::new();
     ceiling.transform = Matrix::translation(0.0, 3.0, 0.0);
@@ -106,7 +106,8 @@ fn main() {
         WIDTH,
         HEIGHT,
         PI / 3.0,
-        Matrix::view_transform(&Tuple::new_point(0.0, 1.5, -5.0), &Tuple::new_point(0.0, 1.0, 0.0), &Tuple::new_vector(0.0, 1.0, 0.0))
+        Matrix::view_transform(&Tuple::new_point(0.0, 1.5, -5.0), &Tuple::new_point(0.0, 1.0, 0.0), &Tuple::new_vector(0.0, 1.0, 0.0)),
+        5
     );
 
     world.objects.push(Box::new(floor));

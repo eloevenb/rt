@@ -22,12 +22,13 @@ pub struct Computations<'a> {
 	pub normal_vector: Tuple,
 	pub inside: bool,
 	pub over_point: Tuple,
-	pub under_point: Tuple
+	pub under_point: Tuple,
+	pub reflectv: Tuple
 }
 
 impl<'a> Computations<'a> {
-	pub fn new(t: f64, object: &'a dyn Object, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, inside: bool, over_point: Tuple, under_point: Tuple) -> Self {
-		Self { t, object, point, eye_vector, normal_vector, inside, over_point, under_point }
+	pub fn new(t: f64, object: &'a dyn Object, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, inside: bool, over_point: Tuple, under_point: Tuple, reflectv: Tuple) -> Self {
+		Self { t, object, point, eye_vector, normal_vector, inside, over_point, under_point, reflectv }
 	}
 }
 
@@ -44,7 +45,8 @@ impl<'a> Intersection<'a> {
 		let normal = if inside { -normal } else { normal };
 		let over_point = point.clone() + normal.clone() * EPSILON;
 		let under_point = point.clone() - normal.clone() * EPSILON;
-		Computations::new(self.t, self.object, point, eye, normal, inside, over_point, under_point)
+		let reflectv = ray.direction.reflect(&normal);
+		Computations::new(self.t, self.object, point, eye, normal, inside, over_point, under_point, reflectv)
 	}
 }
 
@@ -84,6 +86,7 @@ pub trait Object : Debug{
 mod tests {
 	use super::*;
 	use crate::objects::sphere::Sphere;
+	use crate::objects::plane::Plane;
 
 	#[test]
 	fn test_hit() {
@@ -139,5 +142,14 @@ mod tests {
 		assert_eq!(comps.eye_vector, Tuple::new_vector(0.0, 0.0, -1.0));
 		assert_eq!(comps.point, Tuple::new_point(0.0, 0.0, 1.0));
 		assert_eq!(comps.normal_vector, Tuple::new_vector(0.0, 0.0, -1.0));
+	}
+
+	#[test]
+	fn test_prepare_computations_reflect_vector() {
+		let shape = Plane::new();
+		let r = Ray::new(Tuple::new_point(0.0, 1.0, -1.0), Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), 2.0_f64.sqrt() / 2.0));
+		let i = Intersection::new(2.0_f64.sqrt(), &shape);
+		let comps = i.prepare_computations(&r);
+		assert!(comps.reflectv.approx_eq(&Tuple::new_vector(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0)));
 	}
 }
