@@ -12,6 +12,7 @@ use std::f64::consts::PI;
 use std::fs;
 use std::sync::Arc;
 use rt::patterns::stripe::StripePattern;
+use rt::patterns::gradient::GradientPattern;
 use rt::patterns::Pattern;
 const WIDTH: usize = 800;
 const HEIGHT: usize = 600;
@@ -35,6 +36,9 @@ fn main() {
     right_wall.material = Material::new();
     right_wall.material.color = Color::new(0.4, 0.8, 0.1);
     right_wall.material.specular = 0.0;
+    let mut gradient_wall_pattern = GradientPattern::new(Color::new(0.0, 0.0, 1.0), Color::new(0.0, 0.0, 0.0));
+    gradient_wall_pattern.set_transform(Matrix::scaling(10.0, 1.0, 10.0));
+    right_wall.material.pattern = Some(Arc::new(gradient_wall_pattern));
 
     let mut ceiling = Plane::new();
     ceiling.transform = Matrix::translation(0.0, 3.0, 0.0);
@@ -55,6 +59,9 @@ fn main() {
     right_sphere.material.color = Color::new(0.5, 1.0, 0.1);
     right_sphere.material.specular = 0.3;
     right_sphere.material.diffuse = 0.7;
+    let mut gradient_pattern = GradientPattern::new(Color::new(1.0, 0.0, 0.0), Color::new(0.0, 1.0, 0.0));
+    gradient_pattern.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::scaling(0.5, 0.5, 0.5));
+    right_sphere.material.pattern = Some(Arc::new(gradient_pattern));
 
     let mut left_sphere = Sphere::new();
     left_sphere.transform = Matrix::translation(-1.0, 0.33, -1.75) * Matrix::scaling(0.33, 0.33, 0.33);

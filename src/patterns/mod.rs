@@ -3,6 +3,7 @@ use crate::color::Color;
 use crate::matrix::Matrix;
 use crate::objects::Object;
 pub mod stripe;
+pub mod gradient;
 use std::fmt::Debug;
 
 pub trait Pattern: Send + Sync + Debug {
