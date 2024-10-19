@@ -21,7 +21,7 @@ impl GradientPattern {
 }
 
 impl Pattern for GradientPattern {
-    fn color_at(&self, point: &Tuple) -> Color {
+    fn pattern_at(&self, point: &Tuple) -> Color {
         let distance = self.b - self.a;
         let fraction = point.x() - point.x().floor();
         self.a + distance * fraction
@@ -44,7 +44,7 @@ mod tests {
     fn test_gradient_pattern() {
         let pattern = GradientPattern::new(Color::new(1.0, 0.0, 0.0), Color::new(0.0, 1.0, 0.0));
 		let point = Tuple::new_point(0.0, 0.0, 0.0);
-		let color = pattern.color_at(&point);
+		let color = pattern.pattern_at(&point);
 		assert_eq!(color, Color::new(1.0, 0.0, 0.0));
     }
 }

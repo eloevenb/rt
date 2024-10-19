@@ -29,7 +29,7 @@ impl Material {
 	pub fn lighting(&self, light: &PointLight, object: &dyn Object, position: &Tuple, eye_vector: &Tuple, normal_vector: &Tuple, in_shadow: bool) -> Color {
 		let effective_color: Color;
 		if let Some(pattern) = &self.pattern {
-			effective_color = pattern.color_at_object(object, position) * light.intensity;
+			effective_color = pattern.pattern_at_object(object, position) * light.intensity;
 		} else {
 			effective_color = self.color * light.intensity;
 		}

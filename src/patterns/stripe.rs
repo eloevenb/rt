@@ -21,7 +21,7 @@ impl StripePattern {
 }
 
 impl Pattern for StripePattern {
-    fn color_at(&self, point: &Tuple) -> Color {
+    fn pattern_at(&self, point: &Tuple) -> Color {
         if point.x().floor() as i32 % 2 == 0 {
             self.a
         } else {
@@ -47,27 +47,27 @@ mod tests {
     #[test]
 	fn test_stripe_pattern_constant_in_y() {
 		let pattern = StripePattern::new(Color::new(1.0, 1.0, 1.0), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 1.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 2.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 1.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 2.0, 0.0)), Color::new(1.0, 1.0, 1.0));
 	}
 
 	#[test]
 	fn test_stripe_pattern_constant_in_z() {
 		let pattern = StripePattern::new(Color::new(1.0, 1.0, 1.0), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 0.0, 1.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 0.0, 2.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 1.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 2.0)), Color::new(1.0, 1.0, 1.0));
 	}
 	
 	#[test]
 	fn test_stripe_pattern_alternates_in_x() {
 		let pattern = StripePattern::new(Color::new(1.0, 1.0, 1.0), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(0.9, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(1.0, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(-0.1, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(-1.0, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.color_at(&Tuple::new_point(-1.1, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.9, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(1.0, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(-0.1, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(-1.0, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
+		assert_eq!(pattern.pattern_at(&Tuple::new_point(-1.1, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
 	}
 }
