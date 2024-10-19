@@ -10,7 +10,9 @@ use rt::world::World;
 use rt::camera::Camera;
 use std::f64::consts::PI;
 use std::fs;
-
+use std::sync::Arc;
+use rt::patterns::stripe::StripePattern;
+use rt::patterns::Pattern;
 const WIDTH: usize = 800;
 const HEIGHT: usize = 600;
 
@@ -60,6 +62,9 @@ fn main() {
     left_sphere.material.color = Color::new(1.0, 0.8, 0.1);
     left_sphere.material.specular = 0.3;
     left_sphere.material.diffuse = 0.7;
+    let mut stripe_pattern = StripePattern::new(Color::new(1.0, 1.0, 1.0), Color::new(0.0, 0.0, 0.0));
+    stripe_pattern.set_transform(Matrix::scaling(0.1, 0.1, 0.1));
+    left_sphere.material.pattern = Some(Arc::new(stripe_pattern));
 
     let light = PointLight::new(Tuple::new_point(-7.0, 2.9, -7.0), Color::new(0.5, 0.5, 0.5));
 

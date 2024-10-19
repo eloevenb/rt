@@ -55,7 +55,7 @@ impl World {
 		let mut color = Color::new(0.0, 0.0, 0.0);
 		for light in &self.lights {
 			let shadowed = self.is_shadowed(light, &comps.over_point);
-			color = color + comps.object.get_material().lighting(&light, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed);
+			color = color + comps.object.get_material().lighting(&light, comps.object, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed);
 		}
 		color
 	}
@@ -201,8 +201,9 @@ mod tests {
 		let mut sphere_2 = Sphere::new();
 		sphere_2.transform = Matrix::translation(0.0, 0.0, 10.0);
 		world.objects.push(Box::new(sphere_2));
+		let sphere_2_ref = world.objects.last().unwrap().as_ref(); // Access the last object
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, 5.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let i = Intersection::new(4.0, &sphere_2);
+		let i = Intersection::new(4.0, sphere_2_ref); // Use the reference
 		let comps = i.prepare_computations(&r);
 		let color = world.shade_hit(&comps);
 		assert_eq!(color, Color::new(0.1, 0.1, 0.1));

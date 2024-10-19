@@ -5,7 +5,7 @@ use super::{Object, Intersection};
 use crate::matrix::Matrix;
 use crate::material::Material;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Plane {
 	pub transform: Matrix,
 	pub material: Material,
