@@ -14,6 +14,10 @@ impl CheckerPattern {
 	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> Self {
 		Self { a, b, transform: Matrix::identity(4, 4)}
 	}
+
+	pub fn new_with_transform(a: Box<dyn Pattern>, b: Box<dyn Pattern>, transform: Matrix) -> Self {
+		Self { a, b, transform }
+	}
 }
 
 impl Pattern for CheckerPattern {

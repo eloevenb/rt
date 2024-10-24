@@ -15,6 +15,10 @@ impl PerlinNoisePattern {
 	pub fn new(pattern: Box<dyn Pattern>, seed: u32) -> PerlinNoisePattern {
 		Self { transform: Matrix::identity(4, 4), pattern, noise: Perlin::new(seed) }
 	}
+
+	pub fn new_with_transform(pattern: Box<dyn Pattern>, seed: u32, transform: Matrix) -> PerlinNoisePattern {
+		Self { transform, pattern, noise: Perlin::new(seed) }
+	}
 }
 
 impl Pattern for PerlinNoisePattern {

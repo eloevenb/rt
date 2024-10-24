@@ -10,13 +10,10 @@ use rt::world::World;
 use rt::camera::Camera;
 use std::f64::consts::PI;
 use std::fs;
-use std::sync::Arc;
 use rt::patterns::stripe::StripePattern;
 use rt::patterns::ring::RingPattern;
 use rt::patterns::checker::CheckerPattern;
-use rt::patterns::radial_gradient::RadialGradientPattern;
 use rt::patterns::solid::SolidPattern;
-use rt::patterns::blended::BlendedPattern;
 use rt::patterns::Pattern;
 use rt::patterns::perlin_noise::PerlinNoisePattern;
 const WIDTH: usize = 800;
@@ -24,11 +21,19 @@ const HEIGHT: usize = 600;
 
 fn main() {
     let mut world = World::new();
-    
+    let wall_pattern: Option<Box<dyn Pattern>> = Some(Box::new(StripePattern::new_with_transform(
+        Box::new(SolidPattern::new(Color::DARK_GRAY)),
+        Box::new(SolidPattern::new(Color::LIGHT_GRAY)),
+        Matrix::scaling(0.5, 0.5, 0.5)
+    )));
     let mut floor = Plane::new();
     floor.material = Material::new();
     floor.material.color = Color::new(1.0, 0.4, 0.4);
-    floor.material.specular = 0.0;
+    floor.material.specular = 1.0;
+    floor.material.ambient = 0.2;
+    floor.material.diffuse = 0.2;
+    floor.material.shininess = 300.0;
+    floor.material.reflective = 0.3;
     let mut floor_a = StripePattern::new(
         Box::new(SolidPattern::new(Color::GREEN)),
         Box::new(SolidPattern::new(Color::WHITE))
@@ -41,24 +46,27 @@ fn main() {
     floor_b.set_transform(Matrix::rotation_y(-PI / 4.0) * Matrix::scaling(0.1, 0.1, 0.1));
     let floor_pattern = CheckerPattern::new(Box::new(floor_a), Box::new(floor_b));
     let perlin_floor = PerlinNoisePattern::new(Box::new(floor_pattern), 1);
-    floor.material.pattern = Some(Arc::new(perlin_floor));
+    floor.material.pattern = Some(Box::new(perlin_floor));
 
     let mut left_wall = Plane::new();
     left_wall.transform = Matrix::translation(0.0, 0.0, 5.0) * Matrix::rotation_y(-PI / 4.0) * Matrix::rotation_x(PI / 2.0);
     left_wall.material = Material::new();
     left_wall.material.color = Color::WHITE;
-    left_wall.material.specular = 0.0;
-    let mut blended_pattern = BlendedPattern::new(Box::new(SolidPattern::new(Color::RED)), Box::new(SolidPattern::new(Color::WHITE)));
-    blended_pattern.set_transform(Matrix::rotation_y(PI / 4.0) * Matrix::scaling(0.1, 0.1, 0.1));
-    let perlin_left_wall = PerlinNoisePattern::new(Box::new(blended_pattern), 1);
-    left_wall.material.pattern = Some(Arc::new(perlin_left_wall));
+    left_wall.material.specular = 0.1;
+
+    left_wall.material.pattern = wall_pattern;
 
     let mut right_wall = Plane::new();
     right_wall.transform = Matrix::translation(0.0, 0.0, 5.0) * Matrix::rotation_y(PI / 4.0) * Matrix::rotation_x(PI / 2.0);
-    right_wall.material = Material::new();
+    
+    let right_wall_pattern = StripePattern::new_with_transform(
+        Box::new(SolidPattern::new(Color::DARK_GRAY)),
+        Box::new(SolidPattern::new(Color::LIGHT_GRAY)),
+        Matrix::scaling(0.5, 0.5, 0.5)
+    );
+    right_wall.material.pattern = Some(Box::new(right_wall_pattern));
     right_wall.material.color = Color::WHITE;
-    right_wall.material.specular = 0.0;
-    right_wall.material.reflective = 1.0;
+    right_wall.material.specular = 0.1;
 
     let mut ceiling = Plane::new();
     ceiling.transform = Matrix::translation(0.0, 3.0, 0.0);
@@ -75,18 +83,20 @@ fn main() {
     let mut ring_pattern = RingPattern::new(Box::new(SolidPattern::new(Color::RED)), Box::new(SolidPattern::new(Color::WHITE)));
     ring_pattern.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::rotation_z(PI / 2.0) * Matrix::rotation_y(PI / 6.0) * Matrix::scaling(0.2, 0.2, 0.2));
     let perlin_middle_sphere = PerlinNoisePattern::new(Box::new(ring_pattern), 1);
-    middle_sphere.material.pattern = Some(Arc::new(perlin_middle_sphere));
+    middle_sphere.material.pattern = Some(Box::new(perlin_middle_sphere));
 
     let mut right_sphere = Sphere::new();
     right_sphere.transform = Matrix::translation(1.5, 0.5, -0.5) * Matrix::scaling(0.5, 0.5, 0.5);
     right_sphere.material = Material::new();
-    right_sphere.material.color = Color::new(0.5, 1.0, 0.1);
-    right_sphere.material.specular = 0.3;
-    right_sphere.material.diffuse = 0.7;
-    let mut radial_gradient = RadialGradientPattern::new(Box::new(SolidPattern::new(Color::new(1.0, 0.0, 0.0))), Box::new(SolidPattern::new(Color::new(0.0, 1.0, 0.0))));
-    radial_gradient.set_transform(Matrix::rotation_y(PI / 2.0) * Matrix::rotation_z(PI / 2.0));
-    let perlin_right_sphere = PerlinNoisePattern::new(Box::new(radial_gradient), 1);
-    right_sphere.material.pattern = Some(Arc::new(perlin_right_sphere));
+    right_sphere.material.color = Color::new(0.0, 0.05, 0.0);
+    right_sphere.material.diffuse = 0.08;
+    right_sphere.material.ambient = 0.08;
+    right_sphere.material.reflective = 0.9;
+    right_sphere.material.transparency = 0.9;
+    right_sphere.material.specular = 1.0;
+    right_sphere.material.shininess = 300.0;
+    right_sphere.material.refractive_index = 1.5;
+    right_sphere.casts_shadow = false;
 
     let mut left_sphere = Sphere::new();
     left_sphere.transform = Matrix::translation(-1.0, 0.33, -1.75) * Matrix::scaling(0.33, 0.33, 0.33);
@@ -96,11 +106,9 @@ fn main() {
     left_sphere.material.diffuse = 0.7;
     let left_pattern = CheckerPattern::new(Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))), Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))));
     let perlin_left_sphere = PerlinNoisePattern::new(Box::new(left_pattern), 1);
-    left_sphere.material.pattern = Some(Arc::new(perlin_left_sphere));
+    left_sphere.material.pattern = Some(Box::new(perlin_left_sphere));
 
-    let light = PointLight::new(Tuple::new_point(-7.0, 2.9, -7.0), Color::new(0.5, 0.5, 0.5));
-
-    let second_light = PointLight::new(Tuple::new_point(10.0, 2.0, -10.0), Color::new(0.1, 0.1, 0.6));
+    let light = PointLight::new(Tuple::new_point(-7.0, 2.9, -7.0), Color::new(0.8, 0.8, 0.8));
 
     let camera: Camera = Camera::with_transform(
         WIDTH,
@@ -118,7 +126,6 @@ fn main() {
     world.objects.push(Box::new(left_sphere));
     world.objects.push(Box::new(ceiling));
     world.lights.push(light);
-    world.lights.push(second_light);
     let canvas = camera.render(&world);
 
     let mut window = Window::new(

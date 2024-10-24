@@ -10,9 +10,10 @@ pub mod radial_gradient;
 pub mod solid;
 pub mod blended;
 pub mod perlin_noise;
+pub mod test_pattern;
 use std::fmt::Debug;
 
-pub trait Pattern: Send + Sync + Debug {
+pub trait Pattern: Debug {
 	fn pattern_at(&self, point: &Tuple) -> Color;
     fn pattern_at_object(&self, object: &dyn Object, point: &Tuple) -> Color {
 		let object_point = object.get_transform().inverse() * point.clone();

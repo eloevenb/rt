@@ -14,6 +14,10 @@ impl RadialGradientPattern {
 	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> RadialGradientPattern {
 		Self { a, b, transform: Matrix::identity(4, 4) }
 	}
+
+	pub fn new_with_transform(a: Box<dyn Pattern>, b: Box<dyn Pattern>, transform: Matrix) -> RadialGradientPattern {
+		Self { a, b, transform }
+	}
 }
 
 impl Pattern for RadialGradientPattern {

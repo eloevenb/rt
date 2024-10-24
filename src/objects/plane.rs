@@ -5,15 +5,16 @@ use super::{Object, Intersection};
 use crate::matrix::Matrix;
 use crate::material::Material;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Plane {
 	pub transform: Matrix,
 	pub material: Material,
+	pub casts_shadow: bool,
 }
 
 impl Plane {
 	pub fn new() -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new() }
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true }
 	}
 }
 
@@ -34,8 +35,8 @@ impl Object for Plane {
 		&self.material
 	}
 
-	fn set_material(&mut self, material: &Material) {
-		self.material = material.clone();
+	fn set_material(&mut self, material: Material) {
+		self.material = material;
 	}
 
 	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
@@ -46,6 +47,10 @@ impl Object for Plane {
 			intersections.push(Intersection::new(-(local_ray.origin.y() / local_ray.direction.y()), self));
 			intersections
 		}
+	}
+
+	fn casts_shadow(&self) -> bool {
+		self.casts_shadow
 	}
 }
 

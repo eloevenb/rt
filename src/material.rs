@@ -1,18 +1,19 @@
 use crate::color::Color;
 use crate::tuple::Tuple;
 use crate::light::PointLight;
-use std::sync::Arc;
 use crate::patterns::Pattern;
 use crate::objects::Object;
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Material {
 	pub color: Color,
 	pub ambient: f64,
 	pub diffuse: f64,
 	pub specular: f64,
 	pub shininess: f64,
-	pub pattern: Option<Arc<dyn Pattern>>,
+	pub pattern: Option<Box<dyn Pattern>>,
 	pub reflective: f64,
+	pub transparency: f64,
+	pub refractive_index: f64,
 }
 
 impl Material {
@@ -24,6 +25,8 @@ impl Material {
 			specular: 0.9,
 			shininess: 200.0,
 			reflective: 0.0,
+			transparency: 0.0,
+			refractive_index: 1.0,
 			pattern: None,
 		}
 	}
@@ -64,8 +67,7 @@ impl PartialEq for Material {
 		self.ambient == other.ambient &&
 		self.diffuse == other.diffuse &&
 		self.specular == other.specular &&
-		self.shininess == other.shininess &&
-		self.pattern.as_ref().map(Arc::as_ptr) == other.pattern.as_ref().map(Arc::as_ptr)
+		self.shininess == other.shininess
 	}
 }
 
@@ -82,6 +84,8 @@ mod tests {
 		assert_eq!(material.specular, 0.9);
 		assert_eq!(material.shininess, 200.0);
 		assert_eq!(material.reflective, 0.0);
+		assert_eq!(material.transparency, 0.0);
+		assert_eq!(material.refractive_index, 1.0);
 	}
 
 	#[test]

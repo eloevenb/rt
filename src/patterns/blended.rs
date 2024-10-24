@@ -14,6 +14,10 @@ impl BlendedPattern {
 	pub fn new(a: Box<dyn Pattern>, b: Box<dyn Pattern>) -> BlendedPattern {
 		Self { a, b, transform: Matrix::identity(4, 4) }
 	}
+
+	pub fn new_with_transform(a: Box<dyn Pattern>, b: Box<dyn Pattern>, transform: Matrix) -> BlendedPattern {
+		Self { a, b, transform }
+	}
 }
 
 impl Pattern for BlendedPattern {
