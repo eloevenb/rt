@@ -11,6 +11,7 @@ pub mod solid;
 pub mod blended;
 pub mod perlin_noise;
 pub mod test_pattern;
+pub mod outline;
 use std::fmt::Debug;
 
 pub trait Pattern: Debug {

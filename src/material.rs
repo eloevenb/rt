@@ -1,4 +1,9 @@
 use crate::color::Color;
+use crate::matrix::Matrix;
+use crate::patterns::outline::OutlinePattern;
+use crate::patterns::perlin_noise::PerlinNoisePattern;
+use crate::patterns::ring::RingPattern;
+use crate::patterns::solid::SolidPattern;
 use crate::tuple::Tuple;
 use crate::light::PointLight;
 use crate::patterns::Pattern;
@@ -58,6 +63,29 @@ impl Material {
 			}
 		}
 		ambient + diffuse + specular
+	}
+
+	pub fn plank(width: f64, grain_frequency: f64, wood_color: Color, grain_color: Color, outline_color: Color, outline_width: f64, seed: u32) -> Material {
+		let mut plank_material = Material::new();
+		plank_material.pattern = Some(Box::new(OutlinePattern::new(
+			Box::new(PerlinNoisePattern::new_with_transform(
+				Box::new(RingPattern::new_with_transform(
+					Box::new(SolidPattern::new(wood_color)),
+					Box::new(SolidPattern::new(grain_color)),
+					Matrix::scaling(width, 1.0, 1.0))),
+				grain_frequency,
+				seed,
+				Matrix::scaling(width, 1.0, 1.0)
+			)),
+			outline_color,
+			outline_width * width
+		)));
+		plank_material.ambient = 0.3;
+		plank_material.diffuse = 0.5;
+		plank_material.specular = 0.1;
+		plank_material.reflective = 0.02;
+		plank_material.shininess = 200.0;
+		plank_material
 	}
 }
 
