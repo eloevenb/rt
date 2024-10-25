@@ -126,15 +126,14 @@ fn initialize_world() -> World {
 fn main() {
     let world = initialize_world();
 
-    // Position the camera at the center of the square
     let camera: Camera = Camera::with_transform(
         WIDTH,
         HEIGHT,
         PI / 3.0,
         Matrix::view_transform(
-            &Tuple::new_point(2.0, 1.8, -2.0), // Camera at the center
-            &Tuple::new_point(1.6, 1.65, -1.0), // Look towards the positive z-axis
-            &Tuple::new_vector(0.0, 1.0, 0.0) // Up direction
+            &Tuple::new_point(2.0, 1.8, -2.0),
+            &Tuple::new_point(1.6, 1.65, -1.0),
+            &Tuple::new_vector(0.0, 1.0, 0.0)
         ),
         5
     );

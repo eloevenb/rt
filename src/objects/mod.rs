@@ -156,8 +156,8 @@ impl Computations {
 
 		// Total internal reflection can only occur if n1 > n2
 		if self.n1 > self.n2 {
-			let n = self.n1 / self.n2; // 1.5 / 1.0
-			let sin2_theta = n * n * (1.0 - cos * cos); // 2.25 * ()
+			let n = self.n1 / self.n2;
+			let sin2_theta = n * n * (1.0 - cos * cos);
 			if sin2_theta > 1.0 {
 				return 1.0; 
 			}
