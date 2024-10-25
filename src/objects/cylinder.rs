@@ -12,12 +12,13 @@ pub struct Cylinder {
 	pub casts_shadow: bool,
 	pub minimum: Option<f64>,
 	pub maximum: Option<f64>,
-	pub closed: bool
+	pub closed: bool,
+	index: usize,
 }
 
 impl Cylinder {
 	pub fn new() -> Cylinder {
-		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false }
+		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, index: 0 }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -26,7 +27,7 @@ impl Cylinder {
 		(x * x + z * z) <= 1.0
 	}
 
-	pub fn intersect_caps<'a>(&'a self, ray: &Ray, mut intersections: Vec<Intersection<'a>>) -> Vec<Intersection<'a>> {
+	pub fn intersect_caps(&self, ray: &Ray, mut intersections: Vec<Intersection>) -> Vec<Intersection> {
 		if !self.closed || ray.direction.y().abs() < EPSILON {
 			return intersections;
 		}
@@ -34,14 +35,14 @@ impl Cylinder {
 		if let Some(minimum) = self.minimum {
 			let t = (minimum - ray.origin.y()) / ray.direction.y();
 			if self.check_cap(ray, t) {
-				intersections.push(Intersection::new(t, self));
+				intersections.push(Intersection::new(t, self.index));
 			}
 		}
 
 		if self.maximum.is_some() {
 			let t = (self.maximum.unwrap() - ray.origin.y()) / ray.direction.y();
 			if self.check_cap(ray, t) {
-				intersections.push(Intersection::new(t, self));
+				intersections.push(Intersection::new(t, self.index));
 			}
 		}
 		intersections
@@ -50,6 +51,14 @@ impl Cylinder {
 
 
 impl Object for Cylinder {
+	fn get_index(&self) -> usize {
+		self.index
+	}
+
+	fn set_index(&mut self, index: usize) {
+		self.index = index;
+	}
+
 	fn get_transform(&self) -> &Matrix {
 		&self.transform
 	}
@@ -96,13 +105,13 @@ impl Object for Cylinder {
 			let y0 = local_ray.origin.y() + local_ray.direction.y() * t0;
 			if ((self.minimum.is_some() && self.minimum.unwrap() < y0) || self.minimum.is_none()) &&
 				((self.maximum.is_some() && self.maximum.unwrap() > y0) || self.maximum.is_none()) {
-				intersections.push(Intersection::new(t0, self));
+				intersections.push(Intersection::new(t0, self.index));
 			}
 
 			let y1 = local_ray.origin.y() + local_ray.direction.y() * t1;
 			if ((self.minimum.is_some() && self.minimum.unwrap() < y1) || self.minimum.is_none()) &&
 				((self.maximum.is_some() && self.maximum.unwrap() > y1) || self.maximum.is_none()) {
-				intersections.push(Intersection::new(t1, self));
+				intersections.push(Intersection::new(t1, self.index));
 			}
 			self.intersect_caps(local_ray, intersections)
 		}

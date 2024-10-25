@@ -11,12 +11,12 @@ pub struct Cube {
 	pub material: Material,
 	pub transform: Matrix,
 	pub casts_shadow: bool,
-
+	index: usize,
 }
 
 impl Cube {
 	pub fn new() -> Cube {
-		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true }
+		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, index: 0 }
 	}
 
 	fn check_axis(&self, origin: f64, direction: f64) -> (f64, f64) {
@@ -41,6 +41,14 @@ impl Cube {
 }
 
 impl Object for Cube {
+	fn get_index(&self) -> usize {
+		self.index
+	}
+
+	fn set_index(&mut self, index: usize) {
+		self.index = index;
+	}
+
 	fn get_material(&self) -> &Material {
 		&self.material
 	}
@@ -77,7 +85,7 @@ impl Object for Cube {
 			return vec![];
 		}
 
-		vec![Intersection::new(tmin, self), Intersection::new(tmax, self)]
+		vec![Intersection::new(tmin, self.index), Intersection::new(tmax, self.index)]
 	}
 
 	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {

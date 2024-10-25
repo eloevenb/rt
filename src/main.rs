@@ -33,6 +33,8 @@ fn initialize_world() -> World {
     front_wall.material.diffuse = 0.7;
     front_wall.material.specular = 0.0;
     front_wall.casts_shadow = false;
+    front_wall.set_index(world.next_id);
+    world.add_object(Box::new(front_wall));
 
     let mut left_wall: Cube = Cube::new();
     left_wall.set_transform(&(Matrix::translation(-WALL_CENTER, WALL_HEIGHT, 0.0) * Matrix::rotation_y(PI / 2.0) * Matrix::scaling(WALL_WIDTH, WALL_HEIGHT, WALL_THICKNESS)));
@@ -41,6 +43,8 @@ fn initialize_world() -> World {
     left_wall.material.diffuse = 0.7;
     left_wall.material.specular = 0.0;
     left_wall.casts_shadow = false;
+    left_wall.set_index(world.next_id);
+    world.add_object(Box::new(left_wall));
 
     let mut back_wall = Cube::new();
     back_wall.set_transform(&(Matrix::translation(0.0, WALL_HEIGHT, -WALL_CENTER) * Matrix::scaling(WALL_WIDTH, WALL_HEIGHT, WALL_THICKNESS)));
@@ -49,6 +53,8 @@ fn initialize_world() -> World {
     back_wall.material.diffuse = 0.7;
     back_wall.material.specular = 0.0;
     back_wall.casts_shadow = false;
+    back_wall.set_index(world.next_id);
+    world.add_object(Box::new(back_wall));
 
     let mut right_wall = Cube::new();
     right_wall.set_transform(&(Matrix::translation(WALL_CENTER, WALL_HEIGHT, 0.0) * Matrix::rotation_y(PI / 2.0) * Matrix::scaling(WALL_WIDTH, WALL_HEIGHT, WALL_THICKNESS)));
@@ -57,6 +63,8 @@ fn initialize_world() -> World {
     right_wall.material.diffuse = 0.7;
     right_wall.material.specular = 0.0;
     right_wall.casts_shadow = false;
+    right_wall.set_index(world.next_id);
+    world.add_object(Box::new(right_wall));
 
     let mut floor = Plane::new();
     floor.set_transform(&(Matrix::translation(0.0, 0.0, 0.0)));
@@ -71,6 +79,8 @@ fn initialize_world() -> World {
     floor.material.shininess = 200.0;
     floor.material.reflective = 0.3;
     floor.casts_shadow = false;
+    floor.set_index(world.next_id);
+    world.add_object(Box::new(floor));
 
     let mut ceiling = Plane::new();
     ceiling.set_transform(&(Matrix::translation(0.0, WALL_HEIGHT, 0.0)));
@@ -79,6 +89,8 @@ fn initialize_world() -> World {
     ceiling.material.diffuse = 0.7;
     ceiling.material.specular = 0.0;
     ceiling.casts_shadow = false;
+    ceiling.set_index(world.next_id);
+    world.add_object(Box::new(ceiling));
 
     let mut mirror = Cube::new();
     mirror.set_transform(&(Matrix::translation(WALL_CENTER / 2.0 - 1.0, WALL_HEIGHT / 2.0, WALL_CENTER - WALL_THICKNESS - 0.05) * Matrix::scaling(2.0, 0.6, 0.03)));
@@ -89,26 +101,21 @@ fn initialize_world() -> World {
     mirror.material.shininess = 200.0;
     mirror.material.reflective = 1.00;
     mirror.casts_shadow = false;
+    mirror.set_index(world.next_id);
+    world.add_object(Box::new(mirror));
 
     let mut sphere = Sphere::new();
     sphere.set_transform(&(Matrix::translation(0.0, 0.5, WALL_CENTER - 1.0) * Matrix::scaling(0.5, 0.5, 0.5)));
     sphere.material.pattern = Some(Box::new(SolidPattern::new(Color::new(0.02, 0.2, 0.03))));
-    sphere.material.ambient = 0.1;
-    sphere.material.diffuse = 0.1;
+    sphere.material.ambient = 0.2;
+    sphere.material.diffuse = 0.2;
     sphere.material.transparency = 0.9;
     sphere.material.refractive_index = 1.5;
     sphere.material.reflective = 0.7;
     sphere.material.specular = 0.7;
     sphere.casts_shadow = false;
-
-    world.objects.push(Box::new(right_wall));
-    world.objects.push(Box::new(floor));
-    world.objects.push(Box::new(ceiling));
-    world.objects.push(Box::new(left_wall));
-    world.objects.push(Box::new(sphere));
-    world.objects.push(Box::new(mirror));
-    world.objects.push(Box::new(back_wall));
-    world.objects.push(Box::new(front_wall));
+    sphere.set_index(world.next_id);
+    world.add_object(Box::new(sphere));
 
     let light = PointLight::new(Tuple::new_point(-1.0, 2.9, -1.0), Color::new(0.8, 0.8, 0.8));
     world.lights.push(light);
