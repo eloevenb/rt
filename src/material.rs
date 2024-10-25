@@ -1,8 +1,14 @@
 use crate::color::Color;
+use crate::matrix::Matrix;
+use crate::patterns::outline::OutlinePattern;
+use crate::patterns::perlin_noise::PerlinNoisePattern;
+use crate::patterns::ring::RingPattern;
+use crate::patterns::solid::SolidPattern;
 use crate::tuple::Tuple;
 use crate::light::PointLight;
 use crate::patterns::Pattern;
 use crate::objects::Object;
+use std::collections::HashMap;
 #[derive(Debug)]
 pub struct Material {
 	pub color: Color,
@@ -31,10 +37,10 @@ impl Material {
 		}
 	}
 
-	pub fn lighting(&self, light: &PointLight, object: &dyn Object, position: &Tuple, eye_vector: &Tuple, normal_vector: &Tuple, in_shadow: bool) -> Color {
+	pub fn lighting(&self, light: &PointLight, object_index: usize, position: &Tuple, eye_vector: &Tuple, normal_vector: &Tuple, in_shadow: bool, objects: &HashMap<usize, Box<dyn Object>>) -> Color {
 		let effective_color: Color;
 		if let Some(pattern) = &self.pattern {
-			effective_color = pattern.pattern_at_object(object, position) * light.intensity;
+			effective_color = pattern.pattern_at_object(object_index, position, objects) * light.intensity;
 		} else {
 			effective_color = self.color * light.intensity;
 		}
@@ -58,6 +64,29 @@ impl Material {
 			}
 		}
 		ambient + diffuse + specular
+	}
+
+	pub fn plank(width: f64, grain_frequency: f64, wood_color: Color, grain_color: Color, outline_color: Color, outline_width: f64, seed: u32) -> Material {
+		let mut plank_material = Material::new();
+		plank_material.pattern = Some(Box::new(OutlinePattern::new(
+			Box::new(PerlinNoisePattern::new_with_transform(
+				Box::new(RingPattern::new_with_transform(
+					Box::new(SolidPattern::new(wood_color)),
+					Box::new(SolidPattern::new(grain_color)),
+					Matrix::scaling(width, 1.0, 1.0))),
+				grain_frequency,
+				seed,
+				Matrix::scaling(width, 1.0, 1.0)
+			)),
+			outline_color,
+			outline_width * width
+		)));
+		plank_material.ambient = 0.3;
+		plank_material.diffuse = 0.5;
+		plank_material.specular = 0.1;
+		plank_material.reflective = 0.02;
+		plank_material.shininess = 200.0;
+		plank_material
 	}
 }
 
@@ -94,9 +123,12 @@ mod tests {
 		let position = Tuple::new_point(0.0, 0.0, 0.0);
 		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
 		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		let object_index = 0;
 		let object = Sphere::new();
+		object_hashmap.insert(object_index, Box::new(object));
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let result = material.lighting(&light, &object, &position, &eye_vector, &normal_vector, false);
+		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
 		assert_eq!(result, Color::new(1.9, 1.9, 1.9));
 	}
 
@@ -106,9 +138,12 @@ mod tests {
 		let position = Tuple::new_point(0.0, 0.0, 0.0);
 		let eye_vector = Tuple::new_vector(0.0, 2.0_f64.sqrt() / 2.0, -(2.0_f64.sqrt() / 2.0));
 		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		let object_index = 0;
 		let object = Sphere::new();
+		object_hashmap.insert(object_index, Box::new(object));
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let result = material.lighting(&light, &object, &position, &eye_vector, &normal_vector, false);
+		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
 		assert_eq!(result, Color::new(1.0, 1.0, 1.0));
 	}
 	
@@ -118,9 +153,12 @@ mod tests {
 		let position = Tuple::new_point(0.0, 0.0, 0.0);
 		let eye_vector = Tuple::new_vector(0.0, 0.0, 1.0);
 		let normal_vector = Tuple::new_vector(0.0, 0.0, 1.0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		let object_index = 0;
 		let object = Sphere::new();
+		object_hashmap.insert(object_index, Box::new(object));
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let result = material.lighting(&light, &object, &position, &eye_vector, &normal_vector, false);
+		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
 		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
 
@@ -131,8 +169,11 @@ mod tests {
 		let eye_vector = Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), -(2.0_f64.sqrt() / 2.0));
 		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
 		let light = PointLight::new(Tuple::new_point(0.0, 10.0, -10.0), Color::new(1.0, 1.0, 1.0));
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		let object_index = 0;
 		let object = Sphere::new();
-		let result = material.lighting(&light, &object, &position, &eye_vector, &normal_vector, false);
+		object_hashmap.insert(object_index, Box::new(object));
+		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
 		assert_eq!(result, Color::new(1.6364, 1.6364, 1.6364));
 	}
 	
@@ -143,8 +184,11 @@ mod tests {
 		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
 		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, 10.0), Color::new(1.0, 1.0, 1.0));
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		let object_index = 0;
 		let object = Sphere::new();
-		let result = material.lighting(&light, &object, &position, &eye_vector, &normal_vector, false);
+		object_hashmap.insert(object_index, Box::new(object));
+		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
 		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
 
@@ -156,8 +200,11 @@ mod tests {
 		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		let in_shadow = true;
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		let object_index = 0;
 		let object = Sphere::new();
-		let result = material.lighting(&light, &object, &position, &eye_vector, &normal_vector, in_shadow);
+		object_hashmap.insert(object_index, Box::new(object));
+		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, in_shadow, &object_hashmap);
 		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
 }

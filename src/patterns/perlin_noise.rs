@@ -8,16 +8,17 @@ use noise::{NoiseFn, Perlin};
 pub struct PerlinNoisePattern {
 	transform: Matrix,
 	pattern: Box<dyn Pattern>,
-	noise: Perlin
+	noise: Perlin,
+	frequency: f64
 }
 
 impl PerlinNoisePattern {
-	pub fn new(pattern: Box<dyn Pattern>, seed: u32) -> PerlinNoisePattern {
-		Self { transform: Matrix::identity(4, 4), pattern, noise: Perlin::new(seed) }
+	pub fn new(pattern: Box<dyn Pattern>, frequency: f64, seed: u32) -> PerlinNoisePattern {
+		Self { transform: Matrix::identity(4, 4), pattern, noise: Perlin::new(seed), frequency }
 	}
 
-	pub fn new_with_transform(pattern: Box<dyn Pattern>, seed: u32, transform: Matrix) -> PerlinNoisePattern {
-		Self { transform, pattern, noise: Perlin::new(seed) }
+	pub fn new_with_transform(pattern: Box<dyn Pattern>, frequency: f64, seed: u32, transform: Matrix) -> PerlinNoisePattern {
+		Self { transform, pattern, noise: Perlin::new(seed), frequency }
 	}
 }
 
@@ -28,7 +29,7 @@ impl Pattern for PerlinNoisePattern {
 		let noise_value_x = self.noise.get([local_point.x(), local_point.y(), local_point.z()]);
 		let noise_value_y = self.noise.get([local_point.y(), local_point.z(), local_point.x()]);
 		let noise_value_z = self.noise.get([local_point.z(), local_point.x(), local_point.y()]);
-		let jitter_amount = 0.5;
+		let jitter_amount = 0.5 * self.frequency;
 
 		local_point.coordinates[0] += noise_value_x * jitter_amount;
 		local_point.coordinates[1] += noise_value_y * jitter_amount;

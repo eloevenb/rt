@@ -1,0 +1,216 @@
+use super::Object;
+use crate::constants::{EPSILON, INFINITY};
+use crate::tuple::Tuple;
+use crate::matrix::Matrix;
+use crate::material::Material;
+use crate::ray::Ray;
+use crate::objects::Intersection;
+
+#[derive(Debug)]
+pub struct Cube {
+	pub material: Material,
+	pub transform: Matrix,
+	pub casts_shadow: bool,
+	index: usize,
+}
+
+impl Cube {
+	pub fn new() -> Cube {
+		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, index: 0 }
+	}
+
+	fn check_axis(&self, origin: f64, direction: f64) -> (f64, f64) {
+		let tmin_numerator = -1.0 - origin;
+		let tmax_numerator = 1.0 - origin;
+		let tmin: f64;
+		let tmax: f64;
+
+		if direction.abs() >= EPSILON {
+			tmin = tmin_numerator / direction;
+			tmax = tmax_numerator / direction;
+		} else {
+			tmin = tmin_numerator * INFINITY;
+			tmax = tmax_numerator * INFINITY;
+		}
+		if tmin > tmax {
+			(tmax, tmin)
+		} else {
+			(tmin, tmax)
+		}
+	}
+}
+
+impl Object for Cube {
+	fn get_index(&self) -> usize {
+		self.index
+	}
+
+	fn set_index(&mut self, index: usize) {
+		self.index = index;
+	}
+
+	fn get_material(&self) -> &Material {
+		&self.material
+	}
+
+	fn get_transform(&self) -> &Matrix {
+		&self.transform
+	}
+
+	fn set_transform(&mut self, transform: &Matrix) {
+		self.transform = transform.clone();
+	}
+
+	fn set_material(&mut self, material: Material) {
+		self.material = material;
+	}
+
+	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+		let (xtmin, xtmax) = self.check_axis(local_ray.origin.x(), local_ray.direction.x());
+		let (ytmin, ytmax) = self.check_axis(local_ray.origin.y(), local_ray.direction.y());
+
+		// Early exit if the ray misses the cube on the x or y axis
+		let tmin = xtmin.max(ytmin);
+		let tmax = xtmax.min(ytmax);
+		if tmin > tmax {
+			return vec![];
+		}
+
+		let (ztmin, ztmax) = self.check_axis(local_ray.origin.z(), local_ray.direction.z());
+
+		// Final check with the z axis
+		let tmin = tmin.max(ztmin);
+		let tmax = tmax.min(ztmax);
+		if tmin > tmax {
+			return vec![];
+		}
+
+		vec![Intersection::new(tmin, self.index), Intersection::new(tmax, self.index)]
+	}
+
+	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+		let maxc = local_point.x().abs().max(local_point.y().abs()).max(local_point.z().abs());
+		if maxc == local_point.x().abs() {
+			Tuple::new_vector(local_point.x(), 0.0, 0.0)
+		} else if maxc == local_point.y().abs() {
+			Tuple::new_vector(0.0, local_point.y(), 0.0)
+		} else {
+			Tuple::new_vector(0.0, 0.0, local_point.z())
+		}
+	}
+
+	fn casts_shadow(&self) -> bool {
+		self.casts_shadow
+	}
+}
+
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn test_intersect_ray_with_cube() {
+		let cube = Cube::new();
+		let origins = [
+			Tuple::new_point(5.0, 0.5, 0.0),
+			Tuple::new_point(-5.0, 0.5, 0.0),
+			Tuple::new_point(0.5, 5.0, 0.0),
+			Tuple::new_point(0.5, -5.0, 0.0),
+			Tuple::new_point(0.5, 0.0, 5.0),
+			Tuple::new_point(0.5, 0.0, -5.0),
+			Tuple::new_point(0.0, 0.5, 0.0),
+
+		];
+		let directions = [
+			Tuple::new_vector(-1.0, 0.0, 0.0),	
+			Tuple::new_vector(1.0, 0.0, 0.0),
+			Tuple::new_vector(0.0, -1.0, 0.0),
+			Tuple::new_vector(0.0, 1.0, 0.0),
+			Tuple::new_vector(0.0, 0.0, -1.0),
+			Tuple::new_vector(0.0, 0.0, 1.0),
+			Tuple::new_vector(0.0, 0.0, 1.0)
+		];
+		let names = [
+			"+x",
+			"-x",
+			"+y",
+			"-y",
+			"+z",
+			"-z",
+			"inside"
+		];
+		let results = [
+			[4.0, 6.0],
+			[4.0, 6.0],
+			[4.0, 6.0],
+			[4.0, 6.0],
+			[4.0, 6.0],
+			[4.0, 6.0],
+			[-1.0, 1.0],
+		];
+		for i in 0..7 {
+			let ray = Ray::new(origins[i].clone(), directions[i].clone());
+			let intersections = cube.local_intersect(&ray);
+			assert_eq!(intersections.len(), 2, "{}", names[i]);
+			for j in 0..2 {
+				assert_eq!(intersections[j].t, results[i][j], "{} : t{}", names[i], j + 1);
+			}
+		}
+	}
+
+	#[test]
+	fn test_ray_misses_cube() {
+		let cube = Cube::new();
+		let origins = [
+			Tuple::new_point(-2.0, 0.0, 0.0),
+			Tuple::new_point(0.0, -2.0, 0.0),
+			Tuple::new_point(0.0, 0.0, -2.0),
+			Tuple::new_point(2.0, 0.0, 2.0),
+			Tuple::new_point(0.0, 2.0, 2.0),
+			Tuple::new_point(2.0, 2.0, 0.0),
+		];
+		let directions = [
+			Tuple::new_vector(0.2673, 0.5345, 0.8018),
+			Tuple::new_vector(0.8018, 0.2673, 0.5345),
+			Tuple::new_vector(0.5345, 0.8018, 0.2673),
+			Tuple::new_vector(0.0, 0.0, -1.0),
+			Tuple::new_vector(0.0, -1.0, 0.0),
+			Tuple::new_vector(-1.0, 0.0, 0.0),
+		];
+		for i in 0..6 {
+			let ray = Ray::new(origins[i].clone(), directions[i].clone());
+			let intersections = cube.local_intersect(&ray);
+			assert_eq!(intersections.len(), 0);
+		}
+	}
+
+	#[test]
+	fn test_normal_on_cube() {
+		let cube = Cube::new();
+		let points = [
+			Tuple::new_point(1.0, 0.5, -0.8),
+			Tuple::new_point(-1.0, -0.2, 0.9),
+			Tuple::new_point(-0.4, 1.0, -0.1),
+			Tuple::new_point(0.3, -1.0, -0.7),
+			Tuple::new_point(-0.6, 0.3, 1.0),
+			Tuple::new_point(0.4, 0.4, -1.0),
+			Tuple::new_point(1.0, 1.0, 1.0),
+			Tuple::new_point(-1.0, -1.0, -1.0),
+		];
+		let normals = [
+			Tuple::new_vector(1.0, 0.0, 0.0),
+			Tuple::new_vector(-1.0, 0.0, 0.0),
+			Tuple::new_vector(0.0, 1.0, 0.0),
+			Tuple::new_vector(0.0, -1.0, 0.0),
+			Tuple::new_vector(0.0, 0.0, 1.0),
+			Tuple::new_vector(0.0, 0.0, -1.0),
+			Tuple::new_vector(1.0, 0.0, 0.0),
+			Tuple::new_vector(-1.0, 0.0, 0.0),
+		];
+		for i in 0..8 {
+			let normal = cube.local_normal_at(&points[i]);
+			assert_eq!(normal, normals[i]);
+		}
+	}
+}

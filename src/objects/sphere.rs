@@ -9,11 +9,12 @@ pub struct Sphere {
 	pub transform: Matrix,
 	pub material: Material,
 	pub casts_shadow: bool,
+	pub index: usize,
 }
 
 impl Sphere {
 	pub fn new() -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true }
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, index: 0 }
 	}
 
 	pub fn glass() -> Self {
@@ -25,6 +26,14 @@ impl Sphere {
 }
 
 impl Object for Sphere {
+	fn get_index(&self) -> usize {
+		self.index
+	}
+
+	fn set_index(&mut self, index: usize) {
+		self.index = index;
+	}
+
 	fn get_transform(&self) -> &Matrix {
 		&self.transform
 	}
@@ -57,8 +66,8 @@ impl Object for Sphere {
 		} else {
 			let t1 = (-b - discriminant.sqrt()) / (2.0 * a);
 			let t2 = (-b + discriminant.sqrt()) / (2.0 * a);
-			let i1 = Intersection::new(t1, self);
-			let i2 = Intersection::new(t2, self);
+			let i1 = Intersection::new(t1, self.index);
+			let i2 = Intersection::new(t2, self.index);
 			vec![i1, i2]
 		}
 	}
@@ -87,8 +96,8 @@ mod tests {
 		assert_eq!(
 			sphere.intersect(&ray),
 			vec![
-				Intersection::new(4.0, &sphere),
-				Intersection::new(6.0, &sphere)
+				Intersection::new(4.0, sphere.index),
+				Intersection::new(6.0, sphere.index)
 			]
 		);
 	}
@@ -100,8 +109,8 @@ mod tests {
 		assert_eq!(
 			intersections,
 			vec![
-				Intersection::new(5.0, &sphere),
-				Intersection::new(5.0, &sphere)
+				Intersection::new(5.0, sphere.index),
+				Intersection::new(5.0, sphere.index)
 			]
 		)
 	}
@@ -120,8 +129,8 @@ mod tests {
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, 0.0), Tuple::new_vector(0.0, 0.0, 1.0));
 		let intersections = sphere.intersect(&ray);
 		assert_eq!(intersections, vec![
-			Intersection::new(-1.0, &sphere),
-			Intersection::new(1.0, &sphere)
+			Intersection::new(-1.0, sphere.index),
+			Intersection::new(1.0, sphere.index)
 		])
 	}
 
@@ -131,8 +140,8 @@ mod tests {
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, 5.0), Tuple::new_vector(0.0, 0.0, 1.0));
 		let intersections = sphere.intersect(&ray);
 		assert_eq!(intersections, vec![
-			Intersection::new(-6.0, &sphere),
-			Intersection::new(-4.0, &sphere)
+			Intersection::new(-6.0, sphere.index),
+			Intersection::new(-4.0, sphere.index)
 		])
 	}
 
@@ -152,8 +161,8 @@ mod tests {
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
 		let intersections = sphere.intersect(&ray);
 		assert_eq!(intersections, vec![
-			Intersection::new(3.0, &sphere),
-			Intersection::new(7.0, &sphere)
+			Intersection::new(3.0, sphere.index),
+			Intersection::new(7.0, sphere.index)
 		])
 	}
 
