@@ -4,15 +4,23 @@ use super::{Object, Intersection};
 use crate::matrix::Matrix;
 use crate::material::Material;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Sphere {
 	pub transform: Matrix,
 	pub material: Material,
+	pub casts_shadow: bool,
 }
 
 impl Sphere {
 	pub fn new() -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new() }
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true }
+	}
+
+	pub fn glass() -> Self {
+		let mut sphere = Self::new();
+		sphere.material.transparency = 1.0;
+		sphere.material.refractive_index = 1.5;
+		sphere
 	}
 }
 
@@ -34,8 +42,8 @@ impl Object for Sphere {
 		&self.material
 	}
 
-	fn set_material(&mut self, material: &Material) {
-		self.material = material.clone();
+	fn set_material(&mut self, material: Material) {
+		self.material = material;
 	}
 
 	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
@@ -53,6 +61,10 @@ impl Object for Sphere {
 			let i2 = Intersection::new(t2, self);
 			vec![i1, i2]
 		}
+	}
+
+	fn casts_shadow(&self) -> bool {
+		self.casts_shadow
 	}
 }
 
@@ -205,15 +217,13 @@ mod tests {
 		let transform = Matrix::scaling(1.0, 0.5, 1.0) * Matrix::rotation_z(PI / 5.0);
 		sphere.set_transform(&transform);
 		let normal = sphere.normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0));
-		println!("{:?}", normal);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.97014, 0.24254)));
 	}
 
 	#[test]
-	fn test_material() {
-		let mut sphere = Sphere::new();
-		let material = Material::new();
-		sphere.set_material(&material);
-		assert_eq!(sphere.get_material(), &material);
+	fn test_glass_sphere() {
+		let sphere = Sphere::glass();
+		assert_eq!(sphere.get_material().transparency, 1.0);
+		assert_eq!(sphere.get_material().refractive_index, 1.5);
 	}
 }

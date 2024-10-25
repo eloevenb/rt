@@ -17,6 +17,8 @@ impl Color {
 	pub const RED: Color = Self { rgb: [1.0, 0.0, 0.0] };
 	pub const GREEN: Color = Self { rgb: [0.0, 1.0, 0.0] };
 	pub const BLUE: Color = Self { rgb: [0.0, 0.0, 1.0] };
+	pub const DARK_GRAY: Color = Self { rgb: [0.2, 0.2, 0.2] };
+	pub const LIGHT_GRAY: Color = Self { rgb: [0.8, 0.8, 0.8] };
 
 	pub fn new(red: f64, green: f64, blue: f64) -> Self {
 		Color { rgb: [red, green, blue] }

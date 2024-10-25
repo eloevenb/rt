@@ -13,6 +13,10 @@ impl SolidPattern {
 	pub fn new(a: Color) -> SolidPattern {
 		Self { a, transform: Matrix::identity(4, 4) }
 	}
+
+	pub fn new_with_transform(a: Color, transform: Matrix) -> SolidPattern {
+		Self { a, transform }
+	}
 }
 
 impl Pattern for SolidPattern {
