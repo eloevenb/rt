@@ -7,7 +7,7 @@ use std::fmt::Debug;
 pub mod sphere;
 pub mod plane;
 pub mod cube;
-
+pub mod cylinder;
 ////////////////////
 /// Object Trait ///			
 ////////////////////

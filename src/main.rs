@@ -11,13 +11,8 @@ use rt::world::World;
 use rt::camera::Camera;
 use std::f64::consts::PI;
 use std::fs;
-use rt::patterns::stripe::StripePattern;
-use rt::patterns::ring::RingPattern;
 use rt::patterns::checker::CheckerPattern;
 use rt::patterns::solid::SolidPattern;
-use rt::patterns::outline::OutlinePattern;
-use rt::patterns::Pattern;
-use rt::patterns::perlin_noise::PerlinNoisePattern;
 use rt::objects::cube::Cube;
 
 const WIDTH: usize = 800;

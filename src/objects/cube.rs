@@ -60,11 +60,19 @@ impl Object for Cube {
 	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
 		let (xtmin, xtmax) = self.check_axis(local_ray.origin.x(), local_ray.direction.x());
 		let (ytmin, ytmax) = self.check_axis(local_ray.origin.y(), local_ray.direction.y());
+
+		// Early exit if the ray misses the cube on the x or y axis
+		let tmin = xtmin.max(ytmin);
+		let tmax = xtmax.min(ytmax);
+		if tmin > tmax {
+			return vec![];
+		}
+
 		let (ztmin, ztmax) = self.check_axis(local_ray.origin.z(), local_ray.direction.z());
 
-		let tmin = xtmin.max(ytmin).max(ztmin);
-		let tmax = xtmax.min(ytmax).min(ztmax);
-
+		// Final check with the z axis
+		let tmin = tmin.max(ztmin);
+		let tmax = tmax.min(ztmax);
 		if tmin > tmax {
 			return vec![];
 		}
