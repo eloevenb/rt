@@ -1,22 +1,22 @@
-use super::Object;
+use super::{Object, Bounds, Intersection};
 use crate::constants::{EPSILON, INFINITY};
 use crate::tuple::Tuple;
 use crate::matrix::Matrix;
 use crate::material::Material;
 use crate::ray::Ray;
-use crate::objects::Intersection;
-
+use std::collections::HashMap;
 #[derive(Debug)]
 pub struct Cube {
 	pub material: Material,
 	pub transform: Matrix,
 	pub casts_shadow: bool,
 	index: usize,
+	parent: Option<usize>,
 }
 
 impl Cube {
-	pub fn new() -> Cube {
-		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, index: 0 }
+	pub fn new(index: usize) -> Cube {
+		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, index, parent: None }
 	}
 
 	fn check_axis(&self, origin: f64, direction: f64) -> (f64, f64) {
@@ -41,6 +41,10 @@ impl Cube {
 }
 
 impl Object for Cube {
+	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, -1.0, -1.0), Tuple::new_point(1.0, 1.0, 1.0))
+	}
+
 	fn get_index(&self) -> usize {
 		self.index
 	}
@@ -65,7 +69,7 @@ impl Object for Cube {
 		self.material = material;
 	}
 
-	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+	fn local_intersect(&self, local_ray: &Ray, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
 		let (xtmin, xtmax) = self.check_axis(local_ray.origin.x(), local_ray.direction.x());
 		let (ytmin, ytmax) = self.check_axis(local_ray.origin.y(), local_ray.direction.y());
 
@@ -102,6 +106,14 @@ impl Object for Cube {
 	fn casts_shadow(&self) -> bool {
 		self.casts_shadow
 	}
+
+	fn get_parent(&self) -> Option<usize> {
+		self.parent
+	}
+
+	fn set_parent(&mut self, parent: Option<usize>) {
+		self.parent = parent;
+	}
 }
 
 
@@ -111,7 +123,7 @@ mod tests {
 
 	#[test]
 	fn test_intersect_ray_with_cube() {
-		let cube = Cube::new();
+		let cube = Cube::new(0);
 		let origins = [
 			Tuple::new_point(5.0, 0.5, 0.0),
 			Tuple::new_point(-5.0, 0.5, 0.0),
@@ -151,7 +163,7 @@ mod tests {
 		];
 		for i in 0..7 {
 			let ray = Ray::new(origins[i].clone(), directions[i].clone());
-			let intersections = cube.local_intersect(&ray);
+			let intersections = cube.local_intersect(&ray, &HashMap::new());
 			assert_eq!(intersections.len(), 2, "{}", names[i]);
 			for j in 0..2 {
 				assert_eq!(intersections[j].t, results[i][j], "{} : t{}", names[i], j + 1);
@@ -161,7 +173,7 @@ mod tests {
 
 	#[test]
 	fn test_ray_misses_cube() {
-		let cube = Cube::new();
+		let cube = Cube::new(0);
 		let origins = [
 			Tuple::new_point(-2.0, 0.0, 0.0),
 			Tuple::new_point(0.0, -2.0, 0.0),
@@ -180,14 +192,14 @@ mod tests {
 		];
 		for i in 0..6 {
 			let ray = Ray::new(origins[i].clone(), directions[i].clone());
-			let intersections = cube.local_intersect(&ray);
+			let intersections = cube.local_intersect(&ray, &HashMap::new());
 			assert_eq!(intersections.len(), 0);
 		}
 	}
 
 	#[test]
 	fn test_normal_on_cube() {
-		let cube = Cube::new();
+		let cube = Cube::new(0);
 		let points = [
 			Tuple::new_point(1.0, 0.5, -0.8),
 			Tuple::new_point(-1.0, -0.2, 0.9),

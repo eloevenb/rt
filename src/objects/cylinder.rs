@@ -1,10 +1,10 @@
-use super::{Object, Intersection};
+use super::{Object, Intersection, Bounds};
 use crate::material::Material;
 use crate::matrix::Matrix;
 use crate::ray::Ray;
 use crate::tuple::Tuple;
 use crate::constants::EPSILON;
-
+use std::collections::HashMap;
 #[derive(Debug)]
 pub struct Cylinder {
 	pub material: Material,
@@ -14,11 +14,12 @@ pub struct Cylinder {
 	pub maximum: Option<f64>,
 	pub closed: bool,
 	index: usize,
+	parent: Option<usize>,
 }
 
 impl Cylinder {
-	pub fn new() -> Cylinder {
-		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, index: 0 }
+	pub fn new(index: usize) -> Cylinder {
+		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, index, parent: None }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -51,6 +52,10 @@ impl Cylinder {
 
 
 impl Object for Cylinder {
+	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, self.minimum.unwrap_or(-std::f64::INFINITY), -1.0), Tuple::new_point(1.0, self.maximum.unwrap_or(std::f64::INFINITY), 1.0))
+	}
+
 	fn get_index(&self) -> usize {
 		self.index
 	}
@@ -82,7 +87,7 @@ impl Object for Cylinder {
 	fn set_material(&mut self, material: Material) {
 		self.material = material;
 	}
-	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+	fn local_intersect(&self, local_ray: &Ray, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
 		let a = local_ray.direction.coordinates[0] * local_ray.direction.coordinates[0] + local_ray.direction.coordinates[2] * local_ray.direction.coordinates[2];
 		if a < EPSILON {
 			return self.intersect_caps(local_ray, vec![]);
@@ -119,6 +124,14 @@ impl Object for Cylinder {
 	fn casts_shadow(&self) -> bool {
 		self.casts_shadow
 	}
+
+	fn get_parent(&self) -> Option<usize> {
+		self.parent
+	}
+
+	fn set_parent(&mut self, parent: Option<usize>) {
+		self.parent = parent;
+	}
 }
 
 #[cfg(test)]
@@ -127,7 +140,7 @@ mod tests {
 
 	#[test]
 	fn test_ray_misses_cylinder() {
-		let cylinder = Cylinder::new();
+		let cylinder = Cylinder::new(0);
 		let origins: [Tuple; 3] = [
 			Tuple::new_point(1.0, 0.0, 0.0),
 			Tuple::new_point(0.0, 0.0, 0.0),
@@ -140,14 +153,14 @@ mod tests {
 		];
 		for i in 0..3 {
 			let ray = Ray::new(origins[i].clone(), directions[i].clone());
-			let intersections = cylinder.local_intersect(&ray);
+			let intersections = cylinder.local_intersect(&ray, &HashMap::new());
 			assert_eq!(intersections.len(), 0);
 		}
 	}
 
 	#[test]
 	fn test_ray_hits_cylinder() {
-		let cylinder = Cylinder::new();
+		let cylinder = Cylinder::new(0);
 		let origins = [
 			Tuple::new_point(1.0, 0.0, -5.0),
 			Tuple::new_point(0.0, 0.0, -5.0),
@@ -165,7 +178,7 @@ mod tests {
 		];
 		for i in 0..3 {
 			let ray = Ray::new(origins[i].clone(), directions[i].clone().normalize());
-			let intersections = cylinder.local_intersect(&ray);
+			let intersections = cylinder.local_intersect(&ray, &HashMap::new());
 			assert_eq!(intersections.len(), 2);
 			assert_eq!(intersections[0].t, results[i][0]);
 			assert_eq!(intersections[0].t, results[i][0]);
@@ -174,7 +187,7 @@ mod tests {
 
 	#[test]
 	fn test_normal_on_cylinder() {
-		let cylinder = Cylinder::new();
+		let cylinder = Cylinder::new(0);
 		let origins = [
 			Tuple::new_point(1.0, 0.0, 0.0),
 			Tuple::new_point(0.0, 5.0, -1.0),
@@ -195,7 +208,7 @@ mod tests {
 
 	#[test]
 	fn test_cylinder_default() {
-		let cylinder = Cylinder::new();
+		let cylinder = Cylinder::new(0);
 		assert!(cylinder.minimum.is_none());
 		assert!(cylinder.maximum.is_none());
 		assert_eq!(cylinder.closed, false);
@@ -203,7 +216,7 @@ mod tests {
 
 	#[test]
 	fn test_intersect_truncated_cylinder() {
-		let mut cylinder = Cylinder::new();
+		let mut cylinder = Cylinder::new(0);
 		cylinder.minimum = Some(1.0);
 		cylinder.maximum = Some(2.0);
 		let rays = [
@@ -223,14 +236,14 @@ mod tests {
 			2
 		];
 		for i in 0..6 {
-			let intersections = cylinder.local_intersect(&rays[i]);
+			let intersections = cylinder.local_intersect(&rays[i], &HashMap::new());
 			assert_eq!(intersection_counts[i], intersections.len());
 		}
 	}
 
 	#[test]
 	fn test_intersect_closed_cylinder() {
-		let mut cylinder = Cylinder::new();
+		let mut cylinder = Cylinder::new(0);
 		cylinder.minimum = Some(1.0);
 		cylinder.maximum = Some(2.0);
 		cylinder.closed = true;
@@ -249,14 +262,14 @@ mod tests {
 			2
 		];
 		for i in 0..5 {
-			let intersections = cylinder.local_intersect(&rays[i]);
+			let intersections = cylinder.local_intersect(&rays[i], &HashMap::new());
 			assert_eq!(intersection_counts[i], intersections.len());
 		}
 	}
 
 	#[test]
 	fn test_normal_on_closed_cylinder() {
-		let mut cylinder = Cylinder::new();
+		let mut cylinder = Cylinder::new(0);
 		cylinder.minimum = Some(1.0);
 		cylinder.maximum = Some(2.0);
 		cylinder.closed = true;
