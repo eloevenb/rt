@@ -1,25 +1,39 @@
 use crate::constants::EPSILON;
 use crate::tuple::Tuple;
 use crate::ray::Ray;
-use super::{Object, Intersection};
+use super::{Object, Intersection, Bounds};
 use crate::matrix::Matrix;
 use crate::material::Material;
-
+use std::collections::HashMap;
 #[derive(Debug)]
 pub struct Plane {
 	pub transform: Matrix,
 	pub material: Material,
 	pub casts_shadow: bool,
+	pub inherit_material: bool,
 	index: usize,
+	parent: Option<usize>
 }
 
 impl Plane {
-	pub fn new() -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, index: 0 }
+	pub fn new(index: usize) -> Self {
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, inherit_material: false, index, parent: None }
 	}
 }
 
 impl Object for Plane {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
+	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
+		Bounds::new(Tuple::new_point(-std::f64::INFINITY, -EPSILON, -std::f64::INFINITY), Tuple::new_point(std::f64::INFINITY, EPSILON, std::f64::INFINITY))
+	}
+
 	fn get_index(&self) -> usize {
 		self.index
 	}
@@ -48,7 +62,7 @@ impl Object for Plane {
 		self.material = material;
 	}
 
-	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+	fn local_intersect(&self, local_ray: &Ray, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
 		if local_ray.direction.y().abs() < EPSILON {
 			Vec::new()
 		} else {
@@ -61,6 +75,14 @@ impl Object for Plane {
 	fn casts_shadow(&self) -> bool {
 		self.casts_shadow
 	}
+
+	fn get_parent(&self) -> Option<usize> {
+		self.parent
+	}
+
+	fn set_parent(&mut self, parent: Option<usize>) {
+		self.parent = parent;
+	}
 }
 
 #[cfg(test)]
@@ -69,8 +91,7 @@ mod tests {
 
 	#[test]
 	fn test_normal_of_plane_is_constant_everywhere() {
-		let mut p = Plane::new();
-		p.set_index(1);
+		let p = Plane::new(0);
 		let n1 = p.local_normal_at(&Tuple::new_point(0.0, 0.0, 0.0));
 		let n2 = p.local_normal_at(&Tuple::new_point(10.0, 0.0, -10.0));
 		let n3 = p.local_normal_at(&Tuple::new_point(-5.0, 0.0, 150.0));
@@ -81,26 +102,25 @@ mod tests {
 
 	#[test]
 	fn test_plane_local_intersect_parallel() {
-		let p = Plane::new();
+		let p = Plane::new(0);
 		let r = Ray::new(Tuple::new_point(0.0, 10.0, 0.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let xs = p.local_intersect(&r);
+		let xs = p.local_intersect(&r, &HashMap::new());
 		assert!(xs.is_empty());
 	}
 
 	#[test]
 	fn test_plane_local_intersect_coplanar() {
-		let p = Plane::new();
+		let p = Plane::new(0);
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, 0.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let xs = p.local_intersect(&r);
+		let xs = p.local_intersect(&r, &HashMap::new());
 		assert!(xs.is_empty());
 	}
 
 	#[test]
 	fn test_plane_local_intersect_above() {
-		let mut p = Plane::new();
-		p.set_index(1);
+		let p = Plane::new(1);
 		let r = Ray::new(Tuple::new_point(0.0, 1.0, 0.0), Tuple::new_vector(0.0, -1.0, 0.0));
-		let xs = p.local_intersect(&r);
+		let xs = p.local_intersect(&r, &HashMap::new());
 		assert_eq!(xs.len(), 1);
 		assert_eq!(xs[0].t, 1.0);
 		assert_eq!(xs[0].object_index, p.index);
@@ -108,10 +128,9 @@ mod tests {
 
 	#[test]
 	fn test_plane_local_intersect_below() {
-		let mut p = Plane::new();
-		p.set_index(1);
+		let p = Plane::new(1);
 		let r = Ray::new(Tuple::new_point(0.0, -1.0, 0.0), Tuple::new_vector(0.0, 1.0, 0.0));
-		let xs = p.local_intersect(&r);
+		let xs = p.local_intersect(&r, &HashMap::new());
 		assert_eq!(xs.len(), 1);
 		assert_eq!(xs[0].t, 1.0);
 		assert_eq!(xs[0].object_index, p.index);

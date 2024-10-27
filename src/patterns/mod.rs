@@ -17,8 +17,8 @@ use std::collections::HashMap;
 pub trait Pattern: Debug {
 	fn pattern_at(&self, point: &Tuple) -> Color;
     fn pattern_at_object(&self, object_index: usize, point: &Tuple, objects: &HashMap<usize, Box<dyn Object>>) -> Color {
-		let object_point = objects[&object_index].get_transform().inverse() * point.clone();
-		let pattern_point = self.get_transform().inverse() * object_point;
+		let local_point = objects[&object_index].world_to_object(point, objects);
+		let pattern_point = self.get_transform().inverse() * local_point;
 		self.pattern_at(&pattern_point)
 	}
     fn set_transform(&mut self, transform: Matrix);

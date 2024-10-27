@@ -1,9 +1,10 @@
-use super::{Object, Intersection};
+use super::{Object, Intersection, Bounds};
 use crate::material::Material;
 use crate::matrix::Matrix;
 use crate::ray::Ray;
 use crate::tuple::Tuple;
 use crate::constants::EPSILON;
+use std::collections::HashMap;
 
 #[derive(Debug)]
 pub struct Cone {
@@ -13,12 +14,14 @@ pub struct Cone {
 	pub minimum: Option<f64>,
 	pub maximum: Option<f64>,
 	pub closed: bool,
+	pub inherit_material: bool,
+	parent: Option<usize>,
 	index: usize,
 }
 
 impl Cone {
-	pub fn new() -> Cone {
-		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, index: 0 }
+	pub fn new(index: usize) -> Cone {
+		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, inherit_material: false, parent: None, index }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -52,6 +55,18 @@ impl Cone {
 
 
 impl Object for Cone {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
+	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, self.minimum.unwrap_or(-std::f64::INFINITY), -1.0), Tuple::new_point(1.0, self.maximum.unwrap_or(std::f64::INFINITY), 1.0))
+	}
+
 	fn get_index(&self) -> usize {
 		self.index
 	}
@@ -87,7 +102,7 @@ impl Object for Cone {
 	fn set_material(&mut self, material: Material) {
 		self.material = material;
 	}
-	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+	fn local_intersect(&self, local_ray: &Ray, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
 		let a = local_ray.direction.x() * local_ray.direction.x() + - (local_ray.direction.y() * local_ray.direction.y()) + local_ray.direction.z() * local_ray.direction.z();
 		let b = 2.0 * (local_ray.origin.x() * local_ray.direction.x() - (local_ray.origin.y() * local_ray.direction.y()) +  local_ray.origin.z() * local_ray.direction.z());
 		let c = local_ray.origin.x() * local_ray.origin.x() - (local_ray.origin.y() * local_ray.origin.y()) + local_ray.origin.z() * local_ray.origin.z();
@@ -129,6 +144,12 @@ impl Object for Cone {
 	fn casts_shadow(&self) -> bool {
 		self.casts_shadow
 	}
+	fn get_parent(&self) -> Option<usize> {
+		self.parent
+	}
+	fn set_parent(&mut self, parent: Option<usize>) {
+		self.parent = parent;
+	}
 }
 
 #[cfg(test)]
@@ -137,7 +158,7 @@ mod tests {
 
 	#[test]
 	fn test_ray_hits_cylinder() {
-		let cone = Cone::new();
+		let cone = Cone::new(0);
 		let origins = [
 			Tuple::new_point(0.0, 0.0, -5.0),
 			Tuple::new_point(0.0, 0.0, -5.0),
@@ -155,7 +176,7 @@ mod tests {
 		];
 		for i in 0..3 {
 			let ray = Ray::new(origins[i].clone(), directions[i].clone().normalize());
-			let intersections = cone.local_intersect(&ray);
+			let intersections = cone.local_intersect(&ray, &HashMap::new());
 			assert_eq!(intersections.len(), 2);
 			assert_eq!(intersections[0].t, results[i][0]);
 			assert_eq!(intersections[0].t, results[i][0]);
@@ -164,17 +185,17 @@ mod tests {
 
 	#[test]
 	fn test_intersect_cone_parallel_half() {
-		let cone = Cone::new();
+		let cone = Cone::new(0);
 		let direction = Tuple::new_vector(0.0, 1.0, 1.0).normalize();
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, -1.0), direction);
-		let intersections = cone.local_intersect(&ray);
+		let intersections = cone.local_intersect(&ray, &HashMap::new());
 		assert_eq!(intersections.len(), 1);
 		assert_eq!(intersections[0].t, 0.3535533905932738);
 	}
 
 	#[test]
 	fn test_intersect_cone_caps() {
-		let mut cone = Cone::new();
+		let mut cone = Cone::new(0);
 		cone.minimum = Some(-0.5);
 		cone.maximum = Some(0.5);
 		cone.closed = true;
@@ -196,7 +217,7 @@ mod tests {
 		for i in 0..3 {
 			let direction = directions[i].normalize();
 			let ray = Ray::new(origins[i].clone(), direction);
-			let intersections = cone.local_intersect(&ray);
+			let intersections = cone.local_intersect(&ray, &HashMap::new());
 			assert_eq!(intersections.len(), intersections_count[i]);
 		}
 	}
@@ -204,7 +225,7 @@ mod tests {
 
 	#[test]
 	fn test_normal_on_cone() {
-		let cone = Cone::new();
+		let cone = Cone::new(0);
 		let origins = [
 			Tuple::new_point(0.0, 0.0, 0.0),
 			Tuple::new_point(1.0, 1.0, 1.0),

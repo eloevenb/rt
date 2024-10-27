@@ -1,24 +1,27 @@
 use crate::tuple::Tuple;
 use crate::ray::Ray;
-use super::{Object, Intersection};
+use super::{Object, Intersection, Bounds};
 use crate::matrix::Matrix;
 use crate::material::Material;
+use std::collections::HashMap;
 
 #[derive(Debug)]
 pub struct Sphere {
 	pub transform: Matrix,
 	pub material: Material,
 	pub casts_shadow: bool,
-	pub index: usize,
+	pub inherit_material: bool,
+	index: usize,
+	parent: Option<usize>
 }
 
 impl Sphere {
-	pub fn new() -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, index: 0 }
+	pub fn new(index: usize) -> Self {
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, inherit_material: false, index, parent: None }
 	}
 
-	pub fn glass() -> Self {
-		let mut sphere = Self::new();
+	pub fn glass(index: usize) -> Self {
+		let mut sphere = Self::new(index);
 		sphere.material.transparency = 1.0;
 		sphere.material.refractive_index = 1.5;
 		sphere
@@ -26,6 +29,18 @@ impl Sphere {
 }
 
 impl Object for Sphere {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
+	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, -1.0, -1.0), Tuple::new_point(1.0, 1.0, 1.0))
+	}
+
 	fn get_index(&self) -> usize {
 		self.index
 	}
@@ -55,7 +70,7 @@ impl Object for Sphere {
 		self.material = material;
 	}
 
-	fn local_intersect(&self, local_ray: &Ray) -> Vec<Intersection> {
+	fn local_intersect(&self, local_ray: &Ray, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
 		let sphere_to_ray = local_ray.origin.clone() - Tuple::new_point(0.0, 0.0, 0.0);
 		let a = local_ray.direction.dot(&local_ray.direction);
 		let b = 2.0 * local_ray.direction.dot(&sphere_to_ray);
@@ -75,6 +90,14 @@ impl Object for Sphere {
 	fn casts_shadow(&self) -> bool {
 		self.casts_shadow
 	}
+
+	fn get_parent(&self) -> Option<usize> {
+		self.parent
+	}
+
+	fn set_parent(&mut self, parent: Option<usize>) {
+		self.parent = parent;
+	}
 }
 
 #[cfg(test)]
@@ -84,17 +107,17 @@ mod tests {
 
 	#[test]
 	fn test_sphere() {
-		let sphere = Sphere::new();
+		let sphere = Sphere::new(0);
 		assert_eq!(sphere.get_transform(), &Matrix::identity(4, 4));
 	}
 
 	#[test]
 	fn test_intersect() {
-		let sphere = Sphere::new();
+		let sphere = Sphere::new(0);
 		let direction = Tuple::new_vector(0.0, 0.0, 1.0);
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), direction.clone());
 		assert_eq!(
-			sphere.intersect(&ray),
+			sphere.intersect(&ray, &HashMap::new()),
 			vec![
 				Intersection::new(4.0, sphere.index),
 				Intersection::new(6.0, sphere.index)
@@ -104,8 +127,8 @@ mod tests {
 
 	#[test]
 	fn test_intersect_tangent() {
-		let sphere = Sphere::new();
-		let intersections = sphere.intersect(&Ray::new(Tuple::new_point(0.0, 1.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0)));
+		let sphere = Sphere::new(0);
+		let intersections = sphere.intersect(&Ray::new(Tuple::new_point(0.0, 1.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0)), &HashMap::new());
 		assert_eq!(
 			intersections,
 			vec![
@@ -117,17 +140,17 @@ mod tests {
 
 	#[test]
 	fn test_intersect_miss() {
-		let sphere = Sphere::new();
+		let sphere = Sphere::new(0);
 		let ray = Ray::new(Tuple::new_point(0.0, 2.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let intersections = sphere.intersect(&ray);
+		let intersections = sphere.intersect(&ray, &HashMap::new());
 		assert_eq!(intersections.len(), 0);
 	}
 
 	#[test]
 	fn test_intersect_inside() {
-		let sphere = Sphere::new();
+		let sphere = Sphere::new(0);
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, 0.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let intersections = sphere.intersect(&ray);
+		let intersections = sphere.intersect(&ray, &HashMap::new());
 		assert_eq!(intersections, vec![
 			Intersection::new(-1.0, sphere.index),
 			Intersection::new(1.0, sphere.index)
@@ -136,9 +159,9 @@ mod tests {
 
 	#[test]
 	fn test_intersect_behind() {
-		let sphere = Sphere::new();
+		let sphere = Sphere::new(0);
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, 5.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let intersections = sphere.intersect(&ray);
+		let intersections = sphere.intersect(&ray, &HashMap::new());
 		assert_eq!(intersections, vec![
 			Intersection::new(-6.0, sphere.index),
 			Intersection::new(-4.0, sphere.index)
@@ -147,7 +170,7 @@ mod tests {
 
 	#[test]
 	fn test_transform() {
-		let mut sphere = Sphere::new();
+		let mut sphere = Sphere::new(0);
 		let transform = Matrix::translation(2.0, 3.0, 4.0);
 		sphere.set_transform(&transform);
 		assert_eq!(sphere.get_transform(), &transform);
@@ -155,11 +178,11 @@ mod tests {
 
 	#[test]
 	fn test_intersect_scaled() {
-		let mut sphere = Sphere::new();
+		let mut sphere = Sphere::new(0);
 		let transform = Matrix::scaling(2.0, 2.0, 2.0);
 		sphere.set_transform(&transform);
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let intersections = sphere.intersect(&ray);
+		let intersections = sphere.intersect(&ray, &HashMap::new());
 		assert_eq!(intersections, vec![
 			Intersection::new(3.0, sphere.index),
 			Intersection::new(7.0, sphere.index)
@@ -168,70 +191,84 @@ mod tests {
 
 	#[test]
 	fn test_intersect_translated() {
-		let mut sphere = Sphere::new();
+		let mut sphere = Sphere::new(0);
 		let transform = Matrix::translation(5.0, 0.0, 0.0);
 		sphere.set_transform(&transform);
 		let ray = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let intersections = sphere.intersect(&ray);
+		let intersections = sphere.intersect(&ray, &HashMap::new());
 		assert_eq!(intersections, vec![])
 	}
 
 	#[test]
 	fn test_normal_x() {
-		let sphere = Sphere::new();
-		let normal = sphere.normal_at(&Tuple::new_point(1.0, 0.0, 0.0));
+		let sphere = Sphere::new(0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(1.0, 0.0, 0.0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(1.0, 0.0, 0.0)));
 	}
 
 	#[test]
 	fn test_normal_y() {
-		let sphere = Sphere::new();
-		let normal = sphere.normal_at(&Tuple::new_point(0.0, 1.0, 0.0));
+		let sphere = Sphere::new(0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 1.0, 0.0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 	}
 
 	#[test]
 	fn test_normal_z() {
-		let sphere = Sphere::new();
-		let normal = sphere.normal_at(&Tuple::new_point(0.0, 0.0, 1.0));
+		let sphere = Sphere::new(0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.0, 1.0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.0, 1.0)));
 	}
 
 	#[test]
 	fn test_normal_non_axial() {
-		let sphere = Sphere::new();
-		let normal = sphere.normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071));
+		let sphere = Sphere::new(0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.7071, 0.7071)));
 	}
 
 	#[test]
 	fn test_normal_is_normalized() {
-		let sphere = Sphere::new();
-		let normal = sphere.normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071));
+		let sphere = Sphere::new(0);
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071), &object_hashmap);
 		assert!((normal).approx_eq(&normal.normalize()));
 	}
 
 	#[test]
 	fn test_normal_on_translated_sphere() {
-		let mut sphere = Sphere::new();
+		let mut sphere = Sphere::new(0);
 		let transform = Matrix::translation(0.0, 1.0, 0.0);
 		sphere.set_transform(&transform);
-		let normal = sphere.normal_at(&Tuple::new_point(0.0, 1.7071, -0.7071));
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 1.7071, -0.7071), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.7071, -0.7071)));
 	}
 
 	#[test]
 	fn test_normal_on_transformed_sphere() {
-		let mut sphere = Sphere::new();
+		let mut sphere = Sphere::new(0);
 		let transform = Matrix::scaling(1.0, 0.5, 1.0) * Matrix::rotation_z(PI / 5.0);
 		sphere.set_transform(&transform);
-		let normal = sphere.normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0));
+		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
+		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.97014, 0.24254)));
 	}
 
 	#[test]
 	fn test_glass_sphere() {
-		let sphere = Sphere::glass();
+		let sphere = Sphere::glass(0);
 		assert_eq!(sphere.get_material().transparency, 1.0);
 		assert_eq!(sphere.get_material().refractive_index, 1.5);
 	}

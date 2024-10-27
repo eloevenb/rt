@@ -35,20 +35,20 @@ impl World {
 
     pub fn default() -> Self {
         let mut world = Self::new();
-		let mut s1 = Sphere::new();
+		let mut s1 = Sphere::new(world.next_id);
 		let mut m = Material::new();
-		let mut s2 = Sphere::new();
 		let point_light = PointLight::new(
 			Tuple::new_point(-10.0, 10.0, -10.0),
 			Color::new(1.0, 1.0, 1.0)
 		);
-	
+		
 		m.color = Color::new(0.8, 1.0, 0.6);
 		m.diffuse = 0.7;
 		m.specular = 0.2;
 		s1.set_material(m);
-		s2.set_transform(&Matrix::scaling(0.5, 0.5, 0.5));
 		world.add_object(Box::new(s1));
+		let mut s2 = Sphere::new(world.next_id);
+		s2.set_transform(&Matrix::scaling(0.5, 0.5, 0.5));
 		world.add_object(Box::new(s2));
 		world.lights.push(point_light);
         world
@@ -57,20 +57,25 @@ impl World {
 	pub fn intersect(&self, ray: &Ray) -> Vec<Intersection> {
 		let mut intersections = Vec::new();
 		for object in &self.objects {
-			intersections.extend(object.1.intersect(ray));
+			if object.1.get_parent().is_none() {
+				intersections.extend(object.1.intersect(ray, &self.objects));
+			}
 		}
-		intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
+		if intersections.len() > 1 {
+			intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
+		}
 		intersections
 	}
 
 	pub fn shade_hit(&self, comps: &Computations, remaining: usize) -> Color {
 		let mut color = Color::new(0.0, 0.0, 0.0);
 		for light in &self.lights {
+			let material = crate::objects::get_material(comps.object_index, &self.objects);
 			let shadowed = self.is_shadowed(light, &comps.over_point);
-			let surface = self.objects[&comps.object_index].get_material().lighting(&light, comps.object_index, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed, &self.objects);
+			let surface = material.lighting(&light, comps.object_index, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed, &self.objects);
 			let reflected = self.reflected_color(comps, remaining);
 			let refracted = self.refracted_color(comps, remaining);
-			if self.objects[&comps.object_index].get_material().reflective > 0.0 && self.objects[&comps.object_index].get_material().transparency > 0.0 {
+			if material.reflective > 0.0 && material.transparency > 0.0 {
 				let reflectance = comps.schlick();
 				color = color + surface + reflected * reflectance + refracted * (1.0 - reflectance);
 			} else {
@@ -107,17 +112,19 @@ impl World {
 	}
 
 	pub fn reflected_color(&self, comps: &Computations, remaining: usize) -> Color {
-		if self.objects[&comps.object_index].get_material().reflective == 0.0 || remaining == 0 {
+		let material = crate::objects::get_material(comps.object_index, &self.objects);
+		if material.reflective == 0.0 || remaining == 0 {
 			Color::BLACK
 		} else {
 			let reflect_ray = Ray::new(comps.over_point.clone(), comps.reflectv.clone());
 			let color = self.color_at(&reflect_ray, remaining - 1);
-			color * self.objects[&comps.object_index].get_material().reflective
+			color * material.reflective
 		}
 	}
 
 	pub fn refracted_color(&self, comps: &Computations, remaining: usize) -> Color {
-		if self.objects[&comps.object_index].get_material().transparency == 0.0 || remaining == 0 {
+		let material = crate::objects::get_material(comps.object_index, &self.objects);
+		if material.transparency == 0.0 || remaining == 0 {
 			Color::BLACK
 		} else {
 			let n_ratio = comps.n1 / comps.n2;
@@ -129,7 +136,7 @@ impl World {
 				let cos_t = (1.0 - sin2_t).sqrt();
 				let direction = comps.normal_vector.clone() * (n_ratio * cos_i - cos_t) - comps.eye_vector.clone() * n_ratio;
 				let refracted_ray = Ray::new(comps.under_point.clone(), direction);
-				self.color_at(&refracted_ray, remaining - 1) * self.objects[&comps.object_index].get_material().transparency
+				self.color_at(&refracted_ray, remaining - 1) * material.transparency
 			}
 		}
 	}
@@ -157,9 +164,9 @@ mod tests {
         let world = World::default();
         assert_eq!(world.objects.len(), 2);
         assert_eq!(world.lights.len(), 1);
-		assert_eq!(world.objects[&0].get_material().color, Color::new(0.8, 1.0, 0.6));
-		assert_eq!(world.objects[&0].get_material().diffuse, 0.7);
-		assert_eq!(world.objects[&0].get_material().specular, 0.2);
+		assert_eq!(crate::objects::get_material(0, &world.objects).color, Color::new(0.8, 1.0, 0.6));
+		assert_eq!(crate::objects::get_material(0, &world.objects).diffuse, 0.7);
+		assert_eq!(crate::objects::get_material(0, &world.objects).specular, 0.2);
     }
 
 	#[test]
@@ -231,9 +238,9 @@ mod tests {
 		let mut world = World::new();
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		world.lights.push(light);
-		let sphere_1 = Sphere::new();
+		let sphere_1 = Sphere::new(world.next_id);
 		world.add_object(Box::new(sphere_1));
-		let mut sphere_2 = Sphere::new();
+		let mut sphere_2 = Sphere::new(world.next_id);
 		sphere_2.transform = Matrix::translation(0.0, 0.0, 10.0);
 		world.add_object(Box::new(sphere_2));
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, 5.0), Tuple::new_vector(0.0, 0.0, 1.0));
@@ -247,9 +254,8 @@ mod tests {
 	fn test_shade_hit_offest_point() {
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, -5.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let mut s = Sphere::new();
+		let mut s = Sphere::new(0);
 		s.set_transform(&Matrix::translation(0.0, 0.0, 1.0));
-		s.set_index(0);
 		object_hashmap.insert(0, Box::new(s));
 		let i = Intersection::new(5.0, 0);
 		let comps = i.prepare_computations(&r, &[], &object_hashmap);
@@ -262,9 +268,8 @@ mod tests {
 		let mut world = World::default();
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, -3.0), Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), 2.0_f64.sqrt() / 2.0));
 		{
-			let mut shape = Plane::new();
+			let mut shape = Plane::new(world.next_id);
 			let mut shape_material = Material::new();
-			shape.set_index(2);
 			shape_material.ambient = 1.0;
 			shape_material.reflective = 0.5;
 			shape.set_material(shape_material);
@@ -280,12 +285,11 @@ mod tests {
 	#[test]
 	fn test_shade_hit_with_reflective_material() {
 		let mut world = World::default();
-		let mut shape = Plane::new();
+		let mut shape = Plane::new(world.next_id);
 		let mut shape_material = Material::new();
 		shape_material.reflective = 0.5;
 		shape.set_material(shape_material);
 		shape.set_transform(&Matrix::translation(0.0, -1.0, 0.0));
-		shape.set_index(2);
 		world.add_object(Box::new(shape));
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, -3.0), Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), 2.0_f64.sqrt() / 2.0));
 		let i = Intersection::new(2.0_f64.sqrt(), 2);
@@ -299,19 +303,17 @@ mod tests {
 		let mut world = World::new();
 		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
 		world.lights.push(light);
-		let mut lower = Plane::new();
+		let mut lower = Plane::new(world.next_id);
 		let mut lower_material = Material::new();
 		lower_material.reflective = 1.0;
 		lower.set_material(lower_material);
 		lower.set_transform(&Matrix::translation(0.0, -1.0, 0.0));
-		lower.set_index(0);
 		world.add_object(Box::new(lower));
-		let mut upper = Plane::new();
+		let mut upper = Plane::new(world.next_id);
 		let mut upper_material = Material::new();
 		upper_material.reflective = 1.0;
 		upper.set_material(upper_material);
 		upper.set_transform(&Matrix::translation(0.0, 1.0, 0.0));
-		upper.set_index(1);
 		world.add_object(Box::new(upper));
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, 0.0), Tuple::new_vector(0.0, 1.0, 0.0));
 		let _color = world.color_at(&r, 5);
@@ -352,21 +354,19 @@ mod tests {
 	#[test]
 	fn test_shade_hit_with_transparent_material() {
 		let mut world = World::default();
-		let mut floor = Plane::new();
+		let mut floor = Plane::new(world.next_id);
 		let mut floor_material = Material::new();
 		floor_material.transparency = 0.5;
 		floor_material.refractive_index = 1.5;
 		floor.set_material(floor_material);
 		floor.set_transform(&Matrix::translation(0.0, -1.0, 0.0));
-		floor.set_index(world.objects.len());
 		world.add_object(Box::new(floor));
-		let mut ball = Sphere::new();
+		let mut ball = Sphere::new(world.next_id);
 		let mut ball_material = Material::new();
 		ball_material.color = Color::new(1.0, 0.0, 0.0);
 		ball_material.ambient = 0.5;
 		ball.set_material(ball_material);
 		ball.set_transform(&Matrix::translation(0.0, -3.5, -0.5));
-		ball.set_index(world.objects.len());
 		world.add_object(Box::new(ball));
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, -3.0), Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), 2.0_f64.sqrt() / 2.0));
 		let intersections = [
@@ -380,18 +380,16 @@ mod tests {
 	#[test]
 	fn test_schlick_with_reflective_and_transparent_material() {
 		let mut world = World::default();
-		let mut floor = Plane::new();
+		let mut floor = Plane::new(world.next_id);
 		floor.material.reflective = 0.5;
 		floor.material.transparency = 0.5;
 		floor.material.refractive_index = 1.5;
 		floor.set_transform(&Matrix::translation(0.0, -1.0, 0.0));
-		floor.set_index(world.objects.len());
 		world.add_object(Box::new(floor));
-		let mut ball = Sphere::new();
+		let mut ball = Sphere::new(world.next_id);
 		ball.material.ambient = 0.5;
 		ball.material.color = Color::new(1.0, 0.0, 0.0);
 		ball.set_transform(&Matrix::translation(0.0, -3.5, -0.5));
-		ball.set_index(world.objects.len());
 		world.add_object(Box::new(ball));
 		let r = Ray::new(Tuple::new_point(0.0, 0.0, -3.0), Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), 2.0_f64.sqrt() / 2.0));
 		let intersections = [
