@@ -62,7 +62,7 @@ impl World {
 			}
 		}
 		if intersections.len() > 1 {
-			intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
+			intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
 		}
 		intersections
 	}
@@ -70,11 +70,12 @@ impl World {
 	pub fn shade_hit(&self, comps: &Computations, remaining: usize) -> Color {
 		let mut color = Color::new(0.0, 0.0, 0.0);
 		for light in &self.lights {
+			let material = crate::objects::get_material(comps.object_index, &self.objects);
 			let shadowed = self.is_shadowed(light, &comps.over_point);
-			let surface = self.objects[&comps.object_index].get_material().lighting(&light, comps.object_index, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed, &self.objects);
+			let surface = material.lighting(&light, comps.object_index, &comps.over_point, &comps.eye_vector, &comps.normal_vector, shadowed, &self.objects);
 			let reflected = self.reflected_color(comps, remaining);
 			let refracted = self.refracted_color(comps, remaining);
-			if self.objects[&comps.object_index].get_material().reflective > 0.0 && self.objects[&comps.object_index].get_material().transparency > 0.0 {
+			if material.reflective > 0.0 && material.transparency > 0.0 {
 				let reflectance = comps.schlick();
 				color = color + surface + reflected * reflectance + refracted * (1.0 - reflectance);
 			} else {
@@ -111,17 +112,19 @@ impl World {
 	}
 
 	pub fn reflected_color(&self, comps: &Computations, remaining: usize) -> Color {
-		if self.objects[&comps.object_index].get_material().reflective == 0.0 || remaining == 0 {
+		let material = crate::objects::get_material(comps.object_index, &self.objects);
+		if material.reflective == 0.0 || remaining == 0 {
 			Color::BLACK
 		} else {
 			let reflect_ray = Ray::new(comps.over_point.clone(), comps.reflectv.clone());
 			let color = self.color_at(&reflect_ray, remaining - 1);
-			color * self.objects[&comps.object_index].get_material().reflective
+			color * material.reflective
 		}
 	}
 
 	pub fn refracted_color(&self, comps: &Computations, remaining: usize) -> Color {
-		if self.objects[&comps.object_index].get_material().transparency == 0.0 || remaining == 0 {
+		let material = crate::objects::get_material(comps.object_index, &self.objects);
+		if material.transparency == 0.0 || remaining == 0 {
 			Color::BLACK
 		} else {
 			let n_ratio = comps.n1 / comps.n2;
@@ -133,7 +136,7 @@ impl World {
 				let cos_t = (1.0 - sin2_t).sqrt();
 				let direction = comps.normal_vector.clone() * (n_ratio * cos_i - cos_t) - comps.eye_vector.clone() * n_ratio;
 				let refracted_ray = Ray::new(comps.under_point.clone(), direction);
-				self.color_at(&refracted_ray, remaining - 1) * self.objects[&comps.object_index].get_material().transparency
+				self.color_at(&refracted_ray, remaining - 1) * material.transparency
 			}
 		}
 	}
@@ -161,9 +164,9 @@ mod tests {
         let world = World::default();
         assert_eq!(world.objects.len(), 2);
         assert_eq!(world.lights.len(), 1);
-		assert_eq!(world.objects[&0].get_material().color, Color::new(0.8, 1.0, 0.6));
-		assert_eq!(world.objects[&0].get_material().diffuse, 0.7);
-		assert_eq!(world.objects[&0].get_material().specular, 0.2);
+		assert_eq!(crate::objects::get_material(0, &world.objects).color, Color::new(0.8, 1.0, 0.6));
+		assert_eq!(crate::objects::get_material(0, &world.objects).diffuse, 0.7);
+		assert_eq!(crate::objects::get_material(0, &world.objects).specular, 0.2);
     }
 
 	#[test]

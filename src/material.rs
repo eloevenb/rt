@@ -9,6 +9,7 @@ use crate::light::PointLight;
 use crate::patterns::Pattern;
 use crate::objects::Object;
 use std::collections::HashMap;
+
 #[derive(Debug)]
 pub struct Material {
 	pub color: Color,
@@ -87,6 +88,36 @@ impl Material {
 		plank_material.reflective = 0.02;
 		plank_material.shininess = 200.0;
 		plank_material
+	}
+
+	pub fn metal(roughness: f64, reflectivity: f64, base_color: Color, grain_color: Color, grain_frequency: f64, seed: u32) -> Material {
+		let mut metal_material = Material::new();
+		metal_material.pattern = Some(Box::new(PerlinNoisePattern::new_with_transform(
+			Box::new(RingPattern::new_with_transform(
+				Box::new(SolidPattern::new(base_color)),
+				Box::new(SolidPattern::new(grain_color)),
+				Matrix::scaling(roughness, 1.0, 1.0))),
+			grain_frequency,
+			seed,
+			Matrix::scaling(roughness, 1.0, 1.0)
+		)));
+		metal_material.ambient = 0.1;
+		metal_material.diffuse = 0.9;
+		metal_material.specular = 0.9;
+		metal_material.reflective = reflectivity;
+		metal_material
+	}
+
+	pub fn glass() -> Material {
+		let mut glass_material = Material::new();
+		glass_material.ambient = 0.0;
+		glass_material.diffuse = 0.0;
+		glass_material.specular = 0.9;
+		glass_material.shininess = 300.0;
+		glass_material.reflective = 0.9;
+		glass_material.transparency = 0.9;
+		glass_material.refractive_index = 1.5;
+		glass_material
 	}
 }
 
@@ -208,4 +239,5 @@ mod tests {
 		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
 }
+
 

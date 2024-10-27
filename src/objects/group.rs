@@ -10,13 +10,15 @@ use std::collections::HashMap;
 pub struct Group {
 	pub object_indices: Vec<usize>,
 	pub transform: Matrix,
+	pub inherit_material: bool,
+	pub material: Material,
 	index: usize,
 	parent: Option<usize>
 }
 
 impl Group {
 	pub fn new(index: usize) -> Group {
-		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), index, parent: None }
+		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None }
 	}
 
 	pub fn add_object(&mut self, object_index: usize) {
@@ -25,32 +27,37 @@ impl Group {
 }
 
 impl Object for Group {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
 	fn get_bounds(&self, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
 		let mut min = Tuple::new_point(std::f64::INFINITY, std::f64::INFINITY, std::f64::INFINITY);
 		let mut max = Tuple::new_point(-std::f64::INFINITY, -std::f64::INFINITY, -std::f64::INFINITY);
 
 		for &object_index in &self.object_indices {
 			if let Some(object) = object_hashmap.get(&object_index) {
-				let bounds = object.get_bounds(object_hashmap);
-				let corners = bounds.get_corners();
+				let object_bounds = object.get_bounds(object_hashmap);
+				let corners = object_bounds.get_corners();
 
 				for corner in corners {
+					// Apply the object's transform to get its position in group space
 					let transformed_corner = *object.get_transform() * corner;
 					for i in 0..3 {
-						if transformed_corner.coordinates[i] < min.coordinates[i] {
-							min.coordinates[i] = transformed_corner.coordinates[i];
-						}
-						if transformed_corner.coordinates[i] > max.coordinates[i] {
-							max.coordinates[i] = transformed_corner.coordinates[i];
-						}
+						min.coordinates[i] = min.coordinates[i].min(transformed_corner.coordinates[i]);
+						max.coordinates[i] = max.coordinates[i].max(transformed_corner.coordinates[i]);
 					}
 				}
 			}
 		}
 
 		if min.x() == std::f64::INFINITY {
-			min = Tuple::new_point(0.0, 0.0, 0.0);
-			max = Tuple::new_point(0.0, 0.0, 0.0);
+			min = Tuple::new_point(-1.0, -1.0, -1.0);
+			max = Tuple::new_point(1.0, 1.0, 1.0);
 		}
 
 		Bounds::new(min, max)
@@ -69,23 +76,22 @@ impl Object for Group {
 	}
 
 	fn get_material(&self) -> &Material {
-		unimplemented!()
+		&self.material
 	}
 
-	fn set_material(&mut self, _material: Material) {
-		unimplemented!()
+	fn set_material(&mut self, material: Material) {
+		self.material = material;
 	}
 
 	fn local_intersect(&self, local_ray: &Ray, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
-		let ray = local_ray.transform(self.transform.inverse());
-		if self.get_bounds(object_hashmap).intersects(&ray) {
+		if self.get_bounds(object_hashmap).intersects(&local_ray) {
 			let mut intersections = Vec::new();
 			for &object_index in &self.object_indices {
 				let object = object_hashmap[&object_index].as_ref();
-				intersections.extend(object.intersect(&ray, object_hashmap));
+				intersections.extend(object.intersect(local_ray, object_hashmap));
 			}
 			if intersections.len() > 1 {
-				intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
+				intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
 			}
 			intersections
 		} else {
@@ -204,8 +210,9 @@ mod tests {
 		hashmap.insert(1, Box::new(sphere));
 		group.add_object(1);
 		group.set_transform(&Matrix::scaling(2.0, 2.0, 2.0));
+		hashmap.insert(0, Box::new(group));
 		let ray = Ray::new(Tuple::new_point(10.0, 0.0, -10.0), Tuple::new_vector(0.0, 0.0, 1.0));
-		let intersections = group.local_intersect(&ray, &hashmap);
+		let intersections = hashmap[&0].intersect(&ray, &hashmap);
 		assert_eq!(intersections.len(), 2);
 		assert_eq!(intersections[0].object_index, 1);
 		assert_eq!(intersections[1].object_index, 1);

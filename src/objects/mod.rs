@@ -23,6 +23,8 @@ pub trait Object : Debug{
 	fn local_normal_at(&self, local_point: &Tuple) -> Tuple;
 	fn get_material(&self) -> &Material;
 	fn set_material(&mut self, material: Material);
+	fn get_inherit_material(&self) -> bool;
+	fn set_inherit_material(&mut self, inherit_material: bool);
 	fn local_intersect(&self, local_ray: &Ray, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection>;
 	fn intersect(&self, ray: &Ray, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
 		let local_ray = ray.transform(self.get_transform().inverse());
@@ -59,6 +61,15 @@ pub trait Object : Debug{
 	fn set_index(&mut self, index: usize);
 	fn get_parent(&self) -> Option<usize>;
 	fn set_parent(&mut self, parent: Option<usize>);
+}
+
+pub fn get_material(object_index: usize, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> &Material {
+	let object = object_hashmap[&object_index].as_ref();
+	if object.get_inherit_material() && object.get_parent().is_some() {
+		get_material(object.get_parent().unwrap(), object_hashmap)
+	} else {	
+		&object.get_material()
+	}
 }
 
 ////////////////////
@@ -99,7 +110,7 @@ impl Intersection {
 				n1 = if containers.is_empty() {
 					1.0
 				} else {
-					objects[containers.last().unwrap()].get_material().refractive_index
+					crate::objects::get_material(*containers.last().unwrap(), objects).refractive_index
 				};
 			}
 
@@ -113,7 +124,7 @@ impl Intersection {
 				n2 = if containers.is_empty() {
 					1.0
 				} else {
-					objects[containers.last().unwrap()].get_material().refractive_index
+					crate::objects::get_material(*containers.last().unwrap(), objects).refractive_index
 				};
 				break;
 			}

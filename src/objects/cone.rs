@@ -14,13 +14,14 @@ pub struct Cone {
 	pub minimum: Option<f64>,
 	pub maximum: Option<f64>,
 	pub closed: bool,
+	pub inherit_material: bool,
 	parent: Option<usize>,
 	index: usize,
 }
 
 impl Cone {
 	pub fn new(index: usize) -> Cone {
-		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, parent: None, index }
+		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, inherit_material: false, parent: None, index }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -54,6 +55,14 @@ impl Cone {
 
 
 impl Object for Cone {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
 	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
 		Bounds::new(Tuple::new_point(-1.0, self.minimum.unwrap_or(-std::f64::INFINITY), -1.0), Tuple::new_point(1.0, self.maximum.unwrap_or(std::f64::INFINITY), 1.0))
 	}

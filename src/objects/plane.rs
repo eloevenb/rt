@@ -10,17 +10,26 @@ pub struct Plane {
 	pub transform: Matrix,
 	pub material: Material,
 	pub casts_shadow: bool,
+	pub inherit_material: bool,
 	index: usize,
 	parent: Option<usize>
 }
 
 impl Plane {
 	pub fn new(index: usize) -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, index, parent: None }
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, inherit_material: false, index, parent: None }
 	}
 }
 
 impl Object for Plane {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
 	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
 		Bounds::new(Tuple::new_point(-std::f64::INFINITY, -EPSILON, -std::f64::INFINITY), Tuple::new_point(std::f64::INFINITY, EPSILON, std::f64::INFINITY))
 	}

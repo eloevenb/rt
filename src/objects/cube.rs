@@ -10,13 +10,14 @@ pub struct Cube {
 	pub material: Material,
 	pub transform: Matrix,
 	pub casts_shadow: bool,
+	pub inherit_material: bool,
 	index: usize,
 	parent: Option<usize>,
 }
 
 impl Cube {
 	pub fn new(index: usize) -> Cube {
-		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, index, parent: None }
+		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, index, parent: None }
 	}
 
 	fn check_axis(&self, origin: f64, direction: f64) -> (f64, f64) {
@@ -41,6 +42,14 @@ impl Cube {
 }
 
 impl Object for Cube {
+	fn get_inherit_material(&self) -> bool {
+		self.inherit_material
+	}
+
+	fn set_inherit_material(&mut self, inherit_material: bool) {
+		self.inherit_material = inherit_material;
+	}
+
 	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
 		Bounds::new(Tuple::new_point(-1.0, -1.0, -1.0), Tuple::new_point(1.0, 1.0, 1.0))
 	}
