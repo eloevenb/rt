@@ -9,10 +9,10 @@
 - [x] Reflection
 - [x] Refraction / Transparency
 - [x] Groups
-- [ ] Triangles
+- [x] Triangles
 - [ ] OBJ Import
-- [ ] Constructive Solid Geometry
-- [ ] Multithreading / GPU computing
 - [ ] Triangle Mesh
 - [ ] BVH (bounding volume hierarchy)
+- [ ] Constructive Solid Geometry
+- [ ] Multithreading / GPU computing
 - [ ] Scene preview / editor ? 
