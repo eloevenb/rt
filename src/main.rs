@@ -3,25 +3,20 @@ use rt::objects::Object;
 use rt::tuple::Tuple;
 use rt::color::Color;
 use rt::matrix::Matrix;
-use rt::objects::plane::Plane;
 use rt::material::Material;
 use rt::world::World;
 use rt::camera::Camera;
 use std::f64::consts::PI;
 use std::fs;
-use rt::patterns::checker::CheckerPattern;
-use rt::patterns::solid::SolidPattern;
-use rt::objects::group::Group;
-use rt::objects::cube::Cube;
 use rt::light::PointLight;
-use rt::groups::hexagon;
-use rt::objects::sphere::Sphere;
-
+use std::env;
+use indicatif::ProgressBar;
 const WIDTH: usize = 1920;
 const HEIGHT: usize = 1080;
 
-fn initialize_world() -> World {
+fn initialize_world(obj_path: &str) -> World {
     let mut world = World::new();
+    /*
     let wall_width = 1.0 / 20.0;
     let mirror_depth = wall_width / 10.0;
     
@@ -115,25 +110,35 @@ fn initialize_world() -> World {
     room.set_transform(&(Matrix::scaling(5.0, 2.0, 5.0)));
     world.add_object(Box::new(room));
 
-
-    let hexagon_index = hexagon::hexagon(world.next_id, &mut world.objects);
-    if let Some(object) = world.objects.get_mut(&hexagon_index) {
-        object.set_transform(&(Matrix::translation(0.0, 1.5, 1.0) * Matrix::rotation_x(PI / 2.0)));
-        object.set_material(Material::metal(
-            0.3,
-            0.6,
-            Color::new(0.8, 0.8, 0.8),
-            Color::new(0.7, 0.7, 0.7),
-            8.0,
-            1,
-        ));
+    */
+    let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
+    eprintln!("{}", parser.next_index);
+    eprintln!("{}", parser.triangles.len());
+    eprintln!("{}", parser.groups.len());
+    eprintln!("{}", parser.vertices.len());
+    eprintln!("Groups : ");
+    for group in &parser.groups {
+        eprintln!("{:?}", group);
     }
-    world.next_id = hexagon_index + 1;
-
-    let mut glass_sphere = Sphere::new(world.next_id);
-    glass_sphere.set_transform(&(Matrix::translation(0.0, 1.5, 1.0) * Matrix::scaling(0.5, 0.5, 0.5)));
-    glass_sphere.set_material(Material::glass());
-    world.add_object(Box::new(glass_sphere));
+    for triangle in parser.triangles {
+        let triangle_index = triangle.get_index();
+        world.add_object_with_index(Box::new(triangle), triangle_index);
+    }
+    for group in parser.groups {
+        let group_index = group.get_index();
+        world.add_object_with_index(Box::new(group), group_index);
+    }
+    let default_group_index = parser.default_group.get_index();
+    parser.default_group.set_material(Material::metal(
+        0.3,
+        0.6,
+        Color::new(0.8, 0.8, 0.8),
+        Color::new(0.7, 0.7, 0.7),
+        8.0,
+        1,
+    ));
+    world.add_object_with_index(Box::new(parser.default_group), default_group_index);
+    world.next_id = parser.next_index;
 
     let light = PointLight::new(Tuple::new_point(0.0, 1.5, -4.0), Color::new(1.0, 1.0, 1.0));
     world.lights.push(light);
@@ -142,8 +147,9 @@ fn initialize_world() -> World {
 }
 
 fn main() {
-    let world = initialize_world();
-
+    let args: Vec<String> = env::args().collect();
+    let world = initialize_world(&args[1]);
+    let pb = ProgressBar::new(100);
     let camera: Camera = Camera::with_transform(
         WIDTH,
         HEIGHT,
@@ -156,8 +162,9 @@ fn main() {
         5
     );
 
-    let canvas = camera.render(&world);
-
+    pb.set_message("Rendering...");
+    let canvas = camera.render_with_progress(&world, &pb);
+    pb.finish();
     let mut window = Window::new(
         "Ray Tracer",
         WIDTH,

@@ -50,7 +50,7 @@ impl Object for Triangle {
 		self.transform = transform.clone();
 	}
 
-	fn local_normal_at(&self, _local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, _local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		self.normal.clone()
 	}
 
@@ -128,7 +128,7 @@ mod tests {
 	#[test]
 	fn test_triangle_normal_at() {
 		let triangle = Triangle::new(0, Tuple::new_point(0.0, 1.0, 0.0), Tuple::new_point(-1.0, 0.0, 0.0), Tuple::new_point(1.0, 0.0, 0.0));
-		let n1 = triangle.local_normal_at(&Tuple::new_point(0.0, 0.5, 0.0));
+		let n1 = triangle.local_normal_at(&Tuple::new_point(0.0, 0.5, 0.0), &Intersection::new(1.0, 0));
 		assert_eq!(n1, triangle.normal);
 	}
 

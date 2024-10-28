@@ -50,7 +50,7 @@ impl Object for Plane {
 		self.transform = transform.clone();
 	}
 
-	fn local_normal_at(&self, _local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, _local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		Tuple::new_vector(0.0, 1.0, 0.0)
 	}
 
@@ -92,9 +92,9 @@ mod tests {
 	#[test]
 	fn test_normal_of_plane_is_constant_everywhere() {
 		let p = Plane::new(0);
-		let n1 = p.local_normal_at(&Tuple::new_point(0.0, 0.0, 0.0));
-		let n2 = p.local_normal_at(&Tuple::new_point(10.0, 0.0, -10.0));
-		let n3 = p.local_normal_at(&Tuple::new_point(-5.0, 0.0, 150.0));
+		let n1 = p.local_normal_at(&Tuple::new_point(0.0, 0.0, 0.0), &Intersection::new(1.0, 0));
+		let n2 = p.local_normal_at(&Tuple::new_point(10.0, 0.0, -10.0), &Intersection::new(1.0, 0));
+		let n3 = p.local_normal_at(&Tuple::new_point(-5.0, 0.0, 150.0), &Intersection::new(1.0, 0));
 		assert!(n1.approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 		assert!(n2.approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 		assert!(n3.approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));

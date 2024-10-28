@@ -29,6 +29,10 @@ impl World {
         self.next_id += 1;
     }
 
+	pub fn add_object_with_index(&mut self, object: Box<dyn Object>, index: usize) {
+		self.objects.insert(index, object);
+	}
+
     pub fn remove_object(&mut self, id: usize) -> Option<Box<dyn Object>> {
         self.objects.remove(&id)
     }
@@ -56,9 +60,9 @@ impl World {
 
 	pub fn intersect(&self, ray: &Ray) -> Vec<Intersection> {
 		let mut intersections = Vec::new();
-		for object in &self.objects {
-			if object.1.get_parent().is_none() {
-				intersections.extend(object.1.intersect(ray, &self.objects));
+		for object in self.objects.values() {
+			if object.get_parent().is_none() {
+					intersections.extend(object.intersect(ray, &self.objects));
 			}
 		}
 		if intersections.len() > 1 {

@@ -11,6 +11,8 @@ pub mod cylinder;
 pub mod cone;
 pub mod triangle;
 pub mod group;
+pub mod smooth_triangle;
+
 use std::collections::HashMap;
 
 ////////////////////
@@ -21,7 +23,7 @@ pub trait Object : Debug{
 	fn get_bounds(&self, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds;
 	fn get_transform(&self) -> &Matrix;
 	fn set_transform(&mut self, transform: &Matrix);
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple;
+	fn local_normal_at(&self, local_point: &Tuple, intersection: &Intersection) -> Tuple;
 	fn get_material(&self) -> &Material;
 	fn set_material(&mut self, material: Material);
 	fn get_inherit_material(&self) -> bool;
@@ -31,9 +33,9 @@ pub trait Object : Debug{
 		let local_ray = ray.transform(self.get_transform().inverse());
 		self.local_intersect(&local_ray, object_hashmap)
 	}
-	fn normal_at(&self, world_point: &Tuple, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Tuple {
+	fn normal_at(&self, world_point: &Tuple, intersection: &Intersection, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Tuple {
 		let local_point = self.world_to_object(world_point, object_hashmap);
-		let local_normal = self.local_normal_at(&local_point);
+		let local_normal = self.local_normal_at(&local_point, intersection);
 		self.normal_to_world(&local_normal, object_hashmap)
 	}
 	fn world_to_object(&self, world_point: &Tuple, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Tuple {
@@ -81,11 +83,17 @@ pub fn get_material(object_index: usize, object_hashmap: &HashMap<usize, Box<dyn
 pub struct Intersection {
 	pub t: f64,
 	pub object_index: usize,
+	pub u: Option<f64>,
+	pub v: Option<f64>,
 }
 
 impl Intersection {
 	pub fn new(t: f64, object_index: usize) -> Self {
-		Self { t, object_index }
+		Self { t, object_index, u: None, v: None }
+	}
+
+	pub fn with_uv(t: f64, object_index: usize, u: f64, v: f64) -> Self {
+		Self { t, object_index, u: Some(u), v: Some(v) }
 	}
 
 	pub fn prepare_computations(
@@ -95,7 +103,7 @@ impl Intersection {
 		objects: &HashMap<usize, Box<dyn Object>>,
 	) -> Computations {
 		let point = ray.position(self.t);
-		let normal = objects[&self.object_index].normal_at(&point, objects);
+		let normal = objects[&self.object_index].normal_at(&point, self, objects);
 		let eye = -ray.direction.clone();
 		let inside = normal.dot(&eye) < 0.0;
 		let normal = if inside { -normal } else { normal };
@@ -546,7 +554,7 @@ mod tests {
 			object.set_parent(Some(0));
 		}
 		object_hashmap.insert(0, Box::new(group));
-		let normal = object_hashmap[&2].as_ref().normal_at(&Tuple::new_point(1.7321, 1.1547, -5.5774), &object_hashmap);
+		let normal = object_hashmap[&2].as_ref().normal_at(&Tuple::new_point(1.7321, 1.1547, -5.5774), &Intersection::new(1.0, 2), &object_hashmap);
 		assert!(normal.approx_eq(&Tuple::new_vector(0.2857, 0.4286, -0.8571)), "Normal: {:?}", normal);
 	}
 }

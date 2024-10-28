@@ -81,7 +81,7 @@ impl Object for Cone {
 	fn set_transform(&mut self, transform: &Matrix) {
 		self.transform = transform.clone();
 	}
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		let mut y = (local_point.x() * local_point.x() + local_point.z() * local_point.z()).sqrt();
 		if local_point.y() > 0.0 {
 			y = -y;
@@ -237,7 +237,7 @@ mod tests {
 			Tuple::new_vector(-1.0, 1.0, 0.0)
 		];
 		for i in 0..3 {
-			let n = cone.local_normal_at(&origins[i]);
+			let n = cone.local_normal_at(&origins[i], &Intersection::new(1.0, 0));
 			assert!(normals[i].approx_eq(&n), "Cone normal test : Normal {:?} is supposed to be {:?}", n.coordinates, normals[i].coordinates);
 		}
 	}

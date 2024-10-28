@@ -11,13 +11,14 @@ pub struct Cube {
 	pub transform: Matrix,
 	pub casts_shadow: bool,
 	pub inherit_material: bool,
+	pub bounds: Option<Bounds>,
 	index: usize,
 	parent: Option<usize>,
 }
 
 impl Cube {
 	pub fn new(index: usize) -> Cube {
-		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, index, parent: None }
+		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, bounds: None, index, parent: None }
 	}
 
 	fn check_axis(&self, origin: f64, direction: f64) -> (f64, f64) {
@@ -101,7 +102,7 @@ impl Object for Cube {
 		vec![Intersection::new(tmin, self.index), Intersection::new(tmax, self.index)]
 	}
 
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		let maxc = local_point.x().abs().max(local_point.y().abs()).max(local_point.z().abs());
 		if maxc == local_point.x().abs() {
 			Tuple::new_vector(local_point.x(), 0.0, 0.0)
@@ -230,7 +231,7 @@ mod tests {
 			Tuple::new_vector(-1.0, 0.0, 0.0),
 		];
 		for i in 0..8 {
-			let normal = cube.local_normal_at(&points[i]);
+			let normal = cube.local_normal_at(&points[i], &Intersection::new(1.0, 0));
 			assert_eq!(normal, normals[i]);
 		}
 	}

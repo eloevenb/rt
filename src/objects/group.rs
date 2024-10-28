@@ -12,13 +12,18 @@ pub struct Group {
 	pub transform: Matrix,
 	pub inherit_material: bool,
 	pub material: Material,
+	pub name: String,
 	index: usize,
 	parent: Option<usize>
 }
 
 impl Group {
 	pub fn new(index: usize) -> Group {
-		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None }
+		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None, name: "Default Group".to_string() }
+	}
+
+	pub fn new_with_name(index: usize, name: &str) -> Group {
+		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None, name: name.to_string() }
 	}
 
 	pub fn add_object(&mut self, object_index: usize) {
@@ -59,7 +64,6 @@ impl Object for Group {
 			min = Tuple::new_point(-1.0, -1.0, -1.0);
 			max = Tuple::new_point(1.0, 1.0, 1.0);
 		}
-
 		Bounds::new(min, max)
 	}
 
@@ -71,7 +75,7 @@ impl Object for Group {
 		self.transform = transform.clone();
 	}
 
-	fn local_normal_at(&self, _local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, _local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		Tuple::new_vector(0.0, 0.0, 0.0)
 	}
 
@@ -84,7 +88,8 @@ impl Object for Group {
 	}
 
 	fn local_intersect(&self, local_ray: &Ray, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
-		if self.get_bounds(object_hashmap).intersects(&local_ray) {
+		let bounds = self.get_bounds(object_hashmap);
+		if bounds.intersects(&local_ray) {
 			let mut intersections = Vec::new();
 			for &object_index in &self.object_indices {
 				let object = object_hashmap[&object_index].as_ref();

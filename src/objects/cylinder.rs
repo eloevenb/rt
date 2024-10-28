@@ -14,13 +14,14 @@ pub struct Cylinder {
 	pub maximum: Option<f64>,
 	pub closed: bool,
 	pub inherit_material: bool,
+	pub bounds: Option<Bounds>,
 	index: usize,
 	parent: Option<usize>,
 }
 
 impl Cylinder {
 	pub fn new(index: usize) -> Cylinder {
-		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, minimum: None, maximum: None, closed: false, index, parent: None }
+		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, minimum: None, maximum: None, closed: false, bounds: None, index, parent: None }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -79,7 +80,7 @@ impl Object for Cylinder {
 	fn set_transform(&mut self, transform: &Matrix) {
 		self.transform = transform.clone();
 	}
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		let dist = local_point.x() * local_point.x() + local_point.z() * local_point.z();
 		if dist < 1.0 && self.maximum.is_some() && local_point.y() >= self.maximum.unwrap() - EPSILON {
 			Tuple::new_vector(0.0, 1.0, 0.0)
@@ -210,7 +211,7 @@ mod tests {
 			Tuple::new_vector(-1.0, 0.0, 0.0)
 		];
 		for i in 0..3 {
-			let n = cylinder.local_normal_at(&origins[i]);
+			let n = cylinder.local_normal_at(&origins[i], &Intersection::new(1.0, 0));
 			assert!(normals[i].approx_eq(&n), "Cylinder normal test : Normal {:?} is supposed to be {:?}", n.coordinates, normals[i].coordinates);
 		}
 	}
@@ -299,7 +300,7 @@ mod tests {
 			Tuple::new_vector(0.0, 1.0, 0.0)
 		];
 		for i in 0..3 {
-			let n = cylinder.local_normal_at(&origins[i]);
+			let n = cylinder.local_normal_at(&origins[i], &Intersection::new(1.0, 0));
 			assert!(normals[i].approx_eq(&n), "Cylinder normal test : Normal {:?} is supposed to be {:?}", n.coordinates, normals[i].coordinates);
 		}
 	}

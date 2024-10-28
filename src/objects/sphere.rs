@@ -57,7 +57,7 @@ impl Object for Sphere {
 		self.transform = transform.clone();
 	}
 
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		let object_normal = local_point.clone() - Tuple::new_point(0.0, 0.0, 0.0);
 		object_normal
 	}
@@ -204,7 +204,7 @@ mod tests {
 		let sphere = Sphere::new(0);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(1.0, 0.0, 0.0), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(1.0, 0.0, 0.0), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(1.0, 0.0, 0.0)));
 	}
 
@@ -213,7 +213,7 @@ mod tests {
 		let sphere = Sphere::new(0);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 1.0, 0.0), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 1.0, 0.0), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 	}
 
@@ -222,7 +222,7 @@ mod tests {
 		let sphere = Sphere::new(0);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.0, 1.0), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.0, 1.0), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.0, 1.0)));
 	}
 
@@ -231,7 +231,7 @@ mod tests {
 		let sphere = Sphere::new(0);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.7071, 0.7071)));
 	}
 
@@ -240,7 +240,7 @@ mod tests {
 		let sphere = Sphere::new(0);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 0.7071, 0.7071), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&normal.normalize()));
 	}
 
@@ -251,7 +251,7 @@ mod tests {
 		sphere.set_transform(&transform);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 1.7071, -0.7071), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 1.7071, -0.7071), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.7071, -0.7071)));
 	}
 
@@ -262,7 +262,7 @@ mod tests {
 		sphere.set_transform(&transform);
 		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
 		object_hashmap.insert(sphere.get_index(), Box::new(sphere));
-		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0), &object_hashmap);
+		let normal = object_hashmap[&0].as_ref().normal_at(&Tuple::new_point(0.0, 2.0_f64.sqrt() / 2.0, 2.0_f64.sqrt() / 2.0), &Intersection::new(1.0, 0), &object_hashmap);
 		assert!((normal).approx_eq(&Tuple::new_vector(0.0, 0.97014, 0.24254)));
 	}
 
