@@ -11,12 +11,13 @@ use std::fs;
 use rt::light::PointLight;
 use std::env;
 use indicatif::ProgressBar;
+use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
+use rt::objects::{cube::Cube, plane::Plane, group::Group};
 const WIDTH: usize = 1920;
 const HEIGHT: usize = 1080;
 
 fn initialize_world(obj_path: &str) -> World {
     let mut world = World::new();
-    /*
     let wall_width = 1.0 / 20.0;
     let mirror_depth = wall_width / 10.0;
     
@@ -110,19 +111,19 @@ fn initialize_world(obj_path: &str) -> World {
     room.set_transform(&(Matrix::scaling(5.0, 2.0, 5.0)));
     world.add_object(Box::new(room));
 
-    */
     let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
-    eprintln!("{}", parser.next_index);
-    eprintln!("{}", parser.triangles.len());
-    eprintln!("{}", parser.groups.len());
-    eprintln!("{}", parser.vertices.len());
-    eprintln!("Groups : ");
-    for group in &parser.groups {
-        eprintln!("{:?}", group);
-    }
+    eprintln!("Total objects : {}", parser.next_index);
+    eprintln!("Triangles : {}", parser.triangles.len());
+    eprintln!("Smooth triangles : {}", parser.smooth_triangles.len());
+    eprintln!("Vertices : {}", parser.vertices.len());
+    eprintln!("Groups : {}", parser.groups.len());
     for triangle in parser.triangles {
         let triangle_index = triangle.get_index();
         world.add_object_with_index(Box::new(triangle), triangle_index);
+    }
+    for smooth_triangle in parser.smooth_triangles {
+        let smooth_triangle_index = smooth_triangle.get_index();
+        world.add_object_with_index(Box::new(smooth_triangle), smooth_triangle_index);
     }
     for group in parser.groups {
         let group_index = group.get_index();
@@ -159,7 +160,7 @@ fn main() {
             &Tuple::new_point(0.0, 1.5, -3.0),
             &Tuple::new_vector(0.0, 1.0, 0.0)
         ),
-        5
+        2
     );
 
     pb.set_message("Rendering...");
