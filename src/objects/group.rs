@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use crate::material::Material;
 use crate::tuple::Tuple;
 use std::collections::HashMap;
-
+use crate::acceleration::bvh::BVH;
 #[derive(Debug)]
 pub struct Group {
 	pub object_indices: Vec<usize>,
@@ -14,24 +14,77 @@ pub struct Group {
 	pub material: Material,
 	pub name: String,
 	index: usize,
-	parent: Option<usize>
+	parent: Option<usize>,
+	bounds: Option<Bounds>,
+	bvh: Option<BVH>,
 }
 
 impl Group {
 	pub fn new(index: usize) -> Group {
-		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None, name: "Default Group".to_string() }
+		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None, name: "Default Group".to_string(), bounds: None, bvh: None }
 	}
 
 	pub fn new_with_name(index: usize, name: &str) -> Group {
-		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None, name: name.to_string() }
+		Group { object_indices: Vec::new(), transform: Matrix::identity(4, 4), inherit_material: false, material: Material::new(), index, parent: None, name: name.to_string(), bounds: None, bvh: None }
 	}
 
 	pub fn add_object(&mut self, object_index: usize) {
 		self.object_indices.push(object_index);
 	}
+
+}
+
+impl Clone for Group {
+	fn clone(&self) -> Self {
+		Group { object_indices: self.object_indices.clone(), transform: self.transform.clone(), inherit_material: self.inherit_material, material: self.material.clone(), name: self.name.clone(), index: self.index, parent: self.parent, bounds: self.bounds.clone(), bvh: None}
+	}
 }
 
 impl Object for Group {
+	fn get_index(&self) -> usize {
+		self.index
+	}
+
+	fn set_index(&mut self, index: usize) {
+		self.index = index;
+	}
+
+	fn casts_shadow(&self) -> bool {
+		false
+	}
+
+	fn is_group(&self) -> bool {
+		true
+	}
+
+	fn get_parent(&self) -> Option<usize> {
+		self.parent
+	}
+
+	fn set_parent(&mut self, parent: Option<usize>) {
+		self.parent = parent;
+	}
+
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+
+	fn set_bvh(&mut self, bvh: BVH) {
+		self.bvh = Some(bvh);
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		unimplemented!()
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		None
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
+
 	fn get_inherit_material(&self) -> bool {
 		self.inherit_material
 	}
@@ -46,16 +99,16 @@ impl Object for Group {
 
 		for &object_index in &self.object_indices {
 			if let Some(object) = object_hashmap.get(&object_index) {
-				let object_bounds = object.get_bounds(object_hashmap);
-				let corners = object_bounds.get_corners();
-
-				for corner in corners {
-					// Apply the object's transform to get its position in group space
-					let transformed_corner = *object.get_transform() * corner;
-					for i in 0..3 {
-						min.coordinates[i] = min.coordinates[i].min(transformed_corner.coordinates[i]);
-						max.coordinates[i] = max.coordinates[i].max(transformed_corner.coordinates[i]);
-					}
+				let object_bounds: Bounds;
+				let precomputed_bounds = object.get_precomputed_bounds();
+				if !object.is_group() && precomputed_bounds.is_some() {
+					object_bounds = precomputed_bounds.unwrap();
+				} else {
+					object_bounds = object.get_bounds(object_hashmap).transform(&object.get_transform());
+				}
+				for i in 0..3 {
+					min.coordinates[i] = min.coordinates[i].min(object_bounds.min.coordinates[i]);
+					max.coordinates[i] = max.coordinates[i].max(object_bounds.max.coordinates[i]);
 				}
 			}
 		}
@@ -88,40 +141,19 @@ impl Object for Group {
 	}
 
 	fn local_intersect(&self, local_ray: &Ray, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Vec<Intersection> {
-		let bounds = self.get_bounds(object_hashmap);
-		if bounds.intersects(&local_ray) {
-			let mut intersections = Vec::new();
-			for &object_index in &self.object_indices {
-				let object = object_hashmap[&object_index].as_ref();
-				intersections.extend(object.intersect(local_ray, object_hashmap));
-			}
-			if intersections.len() > 1 {
-				intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
-			}
-			intersections
+		let mut intersections = Vec::new();
+		if let Some(bvh) = &self.bvh {
+			intersections = bvh.intersect(local_ray, object_hashmap);
 		} else {
-			vec![]
+			if self.get_bounds(object_hashmap).intersects(local_ray) {
+				for &object_index in &self.object_indices {
+					if let Some(object) = object_hashmap.get(&object_index) {
+						intersections.extend(object.intersect(local_ray, object_hashmap));
+					}
+				}
+			}
 		}
-	}
-
-	fn casts_shadow(&self) -> bool {
-		true
-	}
-
-	fn get_index(&self) -> usize {
-		self.index
-	}
-
-	fn set_index(&mut self, index: usize) {
-		self.index = index;
-	}
-
-	fn get_parent(&self) -> Option<usize> {
-		self.parent
-	}
-
-	fn set_parent(&mut self, parent: Option<usize>) {
-		self.parent = parent;
+		intersections
 	}
 }
 

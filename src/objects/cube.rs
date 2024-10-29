@@ -5,6 +5,7 @@ use crate::matrix::Matrix;
 use crate::material::Material;
 use crate::ray::Ray;
 use std::collections::HashMap;
+use crate::acceleration::bvh::BVH;
 #[derive(Debug)]
 pub struct Cube {
 	pub material: Material,
@@ -42,7 +43,37 @@ impl Cube {
 	}
 }
 
+impl Clone for Cube {
+	fn clone(&self) -> Self {
+		Cube { material: self.material.clone(), transform: self.transform.clone(), casts_shadow: self.casts_shadow, inherit_material: self.inherit_material, bounds: self.bounds.clone(), index: self.index, parent: self.parent }
+	}
+}
+
 impl Object for Cube {
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+
+	fn set_bvh(&mut self, bvh: BVH) {
+		
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, -1.0, -1.0), Tuple::new_point(1.0, 1.0, 1.0))
+	}
+
+	fn is_group(&self) -> bool {
+		false
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		self.bounds.clone()
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
+
 	fn get_inherit_material(&self) -> bool {
 		self.inherit_material
 	}

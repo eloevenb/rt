@@ -13,12 +13,16 @@ use std::env;
 use indicatif::ProgressBar;
 use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
 use rt::objects::{cube::Cube, plane::Plane, group::Group};
-const WIDTH: usize = 1920;
-const HEIGHT: usize = 1080;
+use rt::acceleration::bvh::BVH;
+use std::collections::HashMap;
+const WIDTH: usize = 800;
+const HEIGHT: usize = 800;
 
 fn initialize_world(obj_path: &str) -> World {
     let mut world = World::new();
+
     let wall_width = 1.0 / 20.0;
+
     let mirror_depth = wall_width / 10.0;
     
     let mut walls_material = Material::plank(0.2, 0.8, Color::new(0.49,0.36,0.24), Color::new(0.64, 0.454, 0.286), Color::new(0.39,0.26,0.18), 0.2, 11234);
@@ -112,9 +116,9 @@ fn initialize_world(obj_path: &str) -> World {
     world.add_object(Box::new(room));
 
     let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
-    eprintln!("Total objects : {}", parser.next_index);
+    eprintln!("Totatl objects : {}", parser.next_index);
     eprintln!("Triangles : {}", parser.triangles.len());
-    eprintln!("Smooth triangles : {}", parser.smooth_triangles.len());
+    eprintln!("Smooth trianles : {}", parser.smooth_triangles.len());
     eprintln!("Vertices : {}", parser.vertices.len());
     eprintln!("Groups : {}", parser.groups.len());
     for triangle in parser.triangles {
@@ -138,19 +142,35 @@ fn initialize_world(obj_path: &str) -> World {
         8.0,
         1,
     ));
+
+    world.group_children.insert(default_group_index, parser.indices.clone());
     world.add_object_with_index(Box::new(parser.default_group), default_group_index);
     world.next_id = parser.next_index;
 
     let light = PointLight::new(Tuple::new_point(0.0, 1.5, -4.0), Color::new(1.0, 1.0, 1.0));
     world.lights.push(light);
 
+    for (&group_idx, children) in &world.group_children {
+        let mut filtered_objects: HashMap<usize, Box<dyn Object>> = HashMap::new();
+        for (idx, obj) in world.objects.iter() {
+            if children.contains(&idx) {
+                filtered_objects.insert(*idx, obj.clone_box());
+            }
+        }
+        let bvh = BVH::new(&mut filtered_objects, 10);
+        let group = world.objects.get_mut(&group_idx).unwrap();
+        group.set_bvh(bvh);
+    }
+
     world
 }
+
+// REFACTORING TO DO FOR BVH : GROUPS SHOULD NOT IMPLEMENT OBJECT, AND SHOULD BE STORED IN A DIFFERENT ARRAY
 
 fn main() {
     let args: Vec<String> = env::args().collect();
     let world = initialize_world(&args[1]);
-    let pb = ProgressBar::new(100);
+    let pb = ProgressBar::new(WIDTH as u64 * HEIGHT as u64);
     let camera: Camera = Camera::with_transform(
         WIDTH,
         HEIGHT,

@@ -16,7 +16,17 @@ impl OutlinePattern {
 	}
 }
 
+impl Clone for OutlinePattern {
+	fn clone(&self) -> Self {
+		Self { pattern: self.pattern.clone_box(), color: self.color.clone(), width: self.width }
+	}
+}
+
 impl Pattern for OutlinePattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
+
 	fn pattern_at(&self, point: &Tuple) -> Color {
 		if (point.x() - point.x().floor()) < self.width  {
 			self.color

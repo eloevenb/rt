@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use crate::acceleration::bvh::BVH;
 use crate::color::Color;
 use crate::light::PointLight;
 use crate::objects::{Computations, Intersection, Object};
@@ -13,6 +14,7 @@ pub struct World {
     pub objects: HashMap<usize, Box<dyn Object>>,
     pub lights: Vec<PointLight>,
     pub next_id: usize,
+	pub group_children: HashMap<usize, Vec<usize>>
 }
 
 impl World {
@@ -21,6 +23,7 @@ impl World {
             objects: HashMap::new(),
             lights: Vec::new(),
             next_id: 0,
+			group_children: HashMap::new()
         }
     }
 
@@ -31,6 +34,10 @@ impl World {
 
 	pub fn add_object_with_index(&mut self, object: Box<dyn Object>, index: usize) {
 		self.objects.insert(index, object);
+	}
+
+	pub fn add_group_child(&mut self, group_index: usize, child_index: usize) {
+		self.group_children.entry(group_index).or_insert(Vec::new()).push(child_index);
 	}
 
     pub fn remove_object(&mut self, id: usize) -> Option<Box<dyn Object>> {
@@ -62,11 +69,8 @@ impl World {
 		let mut intersections = Vec::new();
 		for object in self.objects.values() {
 			if object.get_parent().is_none() {
-					intersections.extend(object.intersect(ray, &self.objects));
+				intersections.extend(object.intersect(ray, &self.objects));
 			}
-		}
-		if intersections.len() > 1 {
-			intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
 		}
 		intersections
 	}

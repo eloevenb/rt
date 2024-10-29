@@ -12,7 +12,7 @@ pub mod cone;
 pub mod triangle;
 pub mod group;
 pub mod smooth_triangle;
-
+use crate::acceleration::bvh::BVH;
 use std::collections::HashMap;
 
 ////////////////////
@@ -20,6 +20,8 @@ use std::collections::HashMap;
 ////////////////////
 
 pub trait Object : Debug{
+	fn is_group(&self) -> bool;
+	fn set_bounds(&mut self, bounds: Bounds);
 	fn get_bounds(&self, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds;
 	fn get_transform(&self) -> &Matrix;
 	fn set_transform(&mut self, transform: &Matrix);
@@ -64,6 +66,10 @@ pub trait Object : Debug{
 	fn set_index(&mut self, index: usize);
 	fn get_parent(&self) -> Option<usize>;
 	fn set_parent(&mut self, parent: Option<usize>);
+	fn get_precomputed_bounds(&self) -> Option<Bounds>;
+	fn get_local_bounds(&self) -> Bounds;
+	fn set_bvh(&mut self, bvh: BVH);
+	fn clone_box(&self) -> Box<dyn Object>;
 }
 
 pub fn get_material(object_index: usize, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> &Material {
@@ -222,6 +228,12 @@ pub struct Bounds {
 	pub max: Tuple,
 }
 
+impl Clone for Bounds {
+	fn clone(&self) -> Self {
+		Self { min: self.min.clone(), max: self.max.clone() }
+	}
+}
+
 impl Bounds {
 	pub fn new(min: Tuple, max: Tuple) -> Self {
 		Self { min, max }
@@ -248,7 +260,7 @@ impl Bounds {
 		]
 	}
 
-	fn check_axis(&self, origin: f64, direction: f64, min: f64, max: f64) -> (f64, f64) {
+	pub fn check_axis(&self, origin: f64, direction: f64, min: f64, max: f64) -> (f64, f64) {
 		let tmin_numerator = min - origin;
 		let tmax_numerator = max - origin;
 		let tmin: f64;
@@ -268,7 +280,7 @@ impl Bounds {
 		}
 	}
 
-	fn intersects(&self, local_ray: &Ray) -> bool {
+	pub fn intersects(&self, local_ray: &Ray) -> bool {
 		let (xtmin, xtmax) = self.check_axis(local_ray.origin.x(), local_ray.direction.x(), self.min.x(), self.max.x());
 		let (ytmin, ytmax) = self.check_axis(local_ray.origin.y(), local_ray.direction.y(), self.min.y(), self.max.y());
 
@@ -286,6 +298,29 @@ impl Bounds {
 			return false;
 		}
 		true
+	}
+
+	pub fn transform(&self, transform: &Matrix) -> Self {
+		let corners = self.get_corners();
+		let transformed_corners = corners.map(|corner| *transform * corner);
+		let mut min: [f64; 3] = [std::f64::INFINITY; 3];
+		let mut max: [f64; 3] = [-std::f64::INFINITY; 3];
+
+		for corner in transformed_corners {
+			for i in 0..3 {
+				min[i] = min[i].min(corner.coordinates[i]);
+				max[i] = max[i].max(corner.coordinates[i]);
+			}
+		}
+		Self { min: Tuple::new_point(min[0], min[1], min[2]), max: Tuple::new_point(max[0], max[1], max[2]) }
+	}
+
+	pub fn merge(&self, other: &Self) -> Self {
+		Self { min: Tuple::new_point(self.min.x().min(other.min.x()), self.min.y().min(other.min.y()), self.min.z().min(other.min.z())), max: Tuple::new_point(self.max.x().max(other.max.x()), self.max.y().max(other.max.y()), self.max.z().max(other.max.z())) }
+	}
+
+	pub fn center(&self) -> Tuple {
+		Tuple::new_point((self.min.x() + self.max.x()) / 2.0, (self.min.y() + self.max.y()) / 2.0, (self.min.z() + self.max.z()) / 2.0)
 	}
 }
 

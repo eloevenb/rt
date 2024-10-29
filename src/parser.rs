@@ -5,6 +5,7 @@ use crate::objects::group::Group;
 use crate::objects::Object;
 use std::path::Path;
 use std::fs::read_to_string;
+use std::collections::HashMap;
 
 pub struct Parser {
 	pub vertices: Vec<Tuple>,
@@ -13,7 +14,8 @@ pub struct Parser {
 	pub normals: Vec<Tuple>,
 	pub default_group: Group,
 	pub next_index: usize,
-	pub groups: Vec<Group>
+	pub groups: Vec<Group>,
+	pub indices: Vec<usize>,
 }
 
 impl Parser {
@@ -47,13 +49,13 @@ impl Parser {
 		let mut groups: Vec<Group> = Vec::new();
 		let mut index = next_index;
 		let mut last_group_index = 0;
+		let mut indices: Vec<usize> = Vec::new();
 		if !Path::new(file).exists() {
 			panic!("File does not exist");
 		}
 		if let Ok(contents) = read_to_string(Path::new(file)) {
 			let lines = contents.lines();
 			for line in lines {
-				eprintln!("{}", line);
 				let tokens = line.split_whitespace().collect::<Vec<&str>>();
 				if tokens.len() == 0 {
 					continue;
@@ -115,6 +117,7 @@ impl Parser {
 								}
 							}
 							smooth_triangle.set_inherit_material(true);
+							indices.push(smooth_triangle.get_index());
 							smooth_triangles.push(smooth_triangle);
 							index += 1;
 							continue;
@@ -129,10 +132,12 @@ impl Parser {
 							if !groups.is_empty() {
 								if let Some(last_group) = groups.get_mut(last_group_index) {
 									last_group.add_object(triangle.get_index());
-									triangle.set_parent(Some(last_group.get_index()));
+									let group_index = last_group.get_index();
+									triangle.set_parent(Some(group_index));
 								}
 							}
 							triangle.set_inherit_material(true);
+							indices.push(triangle.get_index());
 							triangles.push(triangle);
 							index += 1;
 						};
@@ -154,6 +159,7 @@ impl Parser {
 						last_group_index = groups.len();
 						let mut g = Group::new_with_name(index, tokens[1]);
 						g.set_inherit_material(true);
+						indices.push(g.get_index());
 						groups.push(g);
 						index += 1;
 					}
@@ -177,7 +183,7 @@ impl Parser {
 			default_group.add_object(group.get_index());
 			group.set_parent(Some(index));
 		}
-		Self { vertices, triangles, smooth_triangles, normals, default_group, next_index: index + 1, groups }
+		Self { vertices, triangles, smooth_triangles, normals, default_group, next_index: index + 1, groups, indices }
 	}
 }
 

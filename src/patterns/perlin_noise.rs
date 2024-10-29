@@ -22,7 +22,17 @@ impl PerlinNoisePattern {
 	}
 }
 
+impl Clone for PerlinNoisePattern {
+	fn clone(&self) -> Self {
+		Self { transform: self.transform.clone(), pattern: self.pattern.clone_box(), noise: self.noise.clone(), frequency: self.frequency }
+	}
+}
+
 impl Pattern for PerlinNoisePattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
+
 	fn pattern_at(&self, point: &Tuple) -> Color {
 		let mut local_point = self.transform.inverse() * point.clone();
 		

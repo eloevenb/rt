@@ -20,7 +20,16 @@ impl CheckerPattern {
 	}
 }
 
+impl Clone for CheckerPattern {
+	fn clone(&self) -> Self {
+		Self { a: self.a.clone_box(), b: self.b.clone_box(), transform: self.transform.clone() }
+	}
+}
+
 impl Pattern for CheckerPattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
 	fn get_transform(&self) -> &Matrix {
 		&self.transform
 	}

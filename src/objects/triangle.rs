@@ -6,7 +6,7 @@ use crate::tuple::Tuple;
 use std::fmt::Debug;
 use std::collections::HashMap;
 use crate::constants::EPSILON;
-
+use crate::acceleration::bvh::BVH;
 #[derive(Debug)]
 pub struct Triangle {
 	pub p1: Tuple,
@@ -20,6 +20,7 @@ pub struct Triangle {
 	normal: Tuple,
 	e1: Tuple,
 	e2: Tuple,
+	bounds: Option<Bounds>
 }
 
 impl Triangle {
@@ -27,11 +28,45 @@ impl Triangle {
 		let normal = (p2.clone() - p1.clone()).cross(&(p3.clone() - p1.clone())).normalize();
 		let e1 = p2.clone() - p1.clone();
 		let e2 = p3.clone() - p1.clone();
-		Triangle { index, e1, e2, p1, p2, p3, material: Material::new(), inherit_material: false, parent: None, transform: Matrix::identity(4, 4), normal }
+		Triangle { index, e1, e2, p1, p2, p3, material: Material::new(), inherit_material: false, parent: None, transform: Matrix::identity(4, 4), normal, bounds: None }
+	}
+}
+
+impl Clone for Triangle {
+	fn clone(&self) -> Self {
+		Triangle { index: self.index, e1: self.e1.clone(), e2: self.e2.clone(), p1: self.p1.clone(), p2: self.p2.clone(), p3: self.p3.clone(), material: self.material.clone(), inherit_material: self.inherit_material, parent: self.parent, transform: self.transform.clone(), normal: self.normal.clone(), bounds: self.bounds.clone() }
 	}
 }
 
 impl Object for Triangle {
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+
+	fn set_bvh(&mut self, bvh: BVH) {
+		
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		let min_x = self.p1.x().min(self.p2.x()).min(self.p3.x());
+		let max_x = self.p1.x().max(self.p2.x()).max(self.p3.x());
+		let min_y = self.p1.y().min(self.p2.y()).min(self.p3.y());
+		let max_y = self.p1.y().max(self.p2.y()).max(self.p3.y());
+		Bounds::new(Tuple::new_point(min_x, min_y, -std::f64::INFINITY), Tuple::new_point(max_x, max_y, std::f64::INFINITY))
+	}
+
+	fn is_group(&self) -> bool {
+		false
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		self.bounds.clone()
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
+
 	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
 		let min_x = self.p1.x().min(self.p2.x()).min(self.p3.x());
 		let min_y = self.p1.y().min(self.p2.y()).min(self.p3.y());

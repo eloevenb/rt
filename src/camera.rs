@@ -74,10 +74,8 @@ impl Camera {
 	pub fn render_with_progress(&self, world: &World, pb: &ProgressBar) -> Canvas {
 		let mut image = Canvas::new(self.hsize, self.vsize);
 		for y in 0..self.vsize - 1 {
-			if y % (self.vsize / 100) == 0 {
-				pb.inc(1);
-			}
 			for x in 0..self.hsize - 1 {
+				pb.inc(1);
 				let ray = self.ray_for_pixel(x, y);
 				let color = world.color_at(&ray, self.max_reflections);
 				image.write_pixel(x, y, color.to_u32());

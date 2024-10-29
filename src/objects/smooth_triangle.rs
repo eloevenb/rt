@@ -6,7 +6,7 @@ use crate::constants::EPSILON;
 use crate::material::Material;
 use std::fmt::Debug;
 use std::collections::HashMap;
-
+use crate::acceleration::bvh::BVH;
 #[derive(Debug)]
 pub struct SmoothTriangle {
     pub index: usize,
@@ -23,17 +23,53 @@ pub struct SmoothTriangle {
 	pub n3: Tuple,
 	e1: Tuple,
 	e2: Tuple,
+	bounds: Option<Bounds>
 }
 
 impl SmoothTriangle {
     pub fn new(index: usize, p1: Tuple, p2: Tuple, p3: Tuple, n1: Tuple, n2: Tuple, n3: Tuple) -> Self {
 		let e1 = p2.clone() - p1.clone();
 		let e2 = p3.clone() - p1.clone();
-        Self { index, p1, p2, p3, n1, n2, n3, e1, e2, material: Material::new(), transform: Matrix::identity(4, 4), parent: None, inherit_material: false, casts_shadow: true }
+        Self { index, p1, p2, p3, n1, n2, n3, e1, e2, material: Material::new(), transform: Matrix::identity(4, 4), parent: None, inherit_material: false, casts_shadow: true, bounds: None }
     }
 }
 
+impl Clone for SmoothTriangle {
+	fn clone(&self) -> Self {
+		Self { index: self.index, p1: self.p1.clone(), p2: self.p2.clone(), p3: self.p3.clone(), n1: self.n1.clone(), n2: self.n2.clone(), n3: self.n3.clone(), e1: self.e1.clone(), e2: self.e2.clone(), material: self.material.clone(), transform: self.transform.clone(), parent: self.parent, inherit_material: self.inherit_material, casts_shadow: self.casts_shadow, bounds: self.bounds.clone() }
+	}
+}
+
 impl Object for SmoothTriangle {
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+
+	fn set_bvh(&mut self, bvh: BVH) {
+		
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		let min_x = self.p1.x().min(self.p2.x()).min(self.p3.x());
+		let max_x = self.p1.x().max(self.p2.x()).max(self.p3.x());
+		let min_y = self.p1.y().min(self.p2.y()).min(self.p3.y());
+		let max_y = self.p1.y().max(self.p2.y()).max(self.p3.y());
+		let min_z = self.p1.z().min(self.p2.z()).min(self.p3.z());
+		let max_z = self.p1.z().max(self.p2.z()).max(self.p3.z());
+		Bounds::new(Tuple::new_point(min_x, min_y, min_z), Tuple::new_point(max_x, max_y, max_z))
+	}
+
+	fn is_group(&self) -> bool {
+		false
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		self.bounds.clone()
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
 	fn get_bounds(&self, _object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds {
 		let min_x = self.p1.x().min(self.p2.x()).min(self.p3.x());
 		let max_x = self.p1.x().max(self.p2.x()).max(self.p3.x());

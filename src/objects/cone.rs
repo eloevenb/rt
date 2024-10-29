@@ -4,6 +4,7 @@ use crate::matrix::Matrix;
 use crate::ray::Ray;
 use crate::tuple::Tuple;
 use crate::constants::EPSILON;
+use crate::acceleration::bvh::BVH;
 use std::collections::HashMap;
 
 #[derive(Debug)]
@@ -15,13 +16,14 @@ pub struct Cone {
 	pub maximum: Option<f64>,
 	pub closed: bool,
 	pub inherit_material: bool,
+	pub bounds: Option<Bounds>,
 	parent: Option<usize>,
 	index: usize,
 }
 
 impl Cone {
 	pub fn new(index: usize) -> Cone {
-		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, inherit_material: false, parent: None, index }
+		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, inherit_material: false, bounds: None, parent: None, index }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -54,7 +56,36 @@ impl Cone {
 }
 
 
+impl Clone for Cone {
+	fn clone(&self) -> Self {
+		Cone { material: self.material.clone(), transform: self.transform.clone(), casts_shadow: self.casts_shadow, minimum: self.minimum, maximum: self.maximum, closed: self.closed, inherit_material: self.inherit_material, bounds: self.bounds.clone(), parent: self.parent, index: self.index }
+	}
+}
+
 impl Object for Cone {
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+	fn set_bvh(&mut self, bvh: BVH) {
+		
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, self.minimum.unwrap_or(-std::f64::INFINITY), -1.0), Tuple::new_point(1.0, self.maximum.unwrap_or(std::f64::INFINITY), 1.0))
+	}
+
+	fn is_group(&self) -> bool {
+		false
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		self.bounds.clone()
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
+
 	fn get_inherit_material(&self) -> bool {
 		self.inherit_material
 	}

@@ -28,7 +28,17 @@ impl StripePattern {
     }
 }
 
+impl Clone for StripePattern {
+	fn clone(&self) -> Self {
+		Self { a: self.a.clone_box(), b: self.b.clone_box(), transform: self.transform.clone() }
+	}
+}
+
 impl Pattern for StripePattern {
+    fn clone_box(&self) -> Box<dyn Pattern> {
+        Box::new(self.clone())
+    }
+
     fn pattern_at(&self, point: &Tuple) -> Color {
         let local_point = self.transform.inverse() * point.clone();
         if local_point.x().floor() as i32 % 2 == 0 {
