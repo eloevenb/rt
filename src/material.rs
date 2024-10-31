@@ -23,6 +23,12 @@ pub struct Material {
 	pub refractive_index: f64,
 }
 
+impl Clone for Material {
+	fn clone(&self) -> Self {
+		Material { color: self.color.clone(), ambient: self.ambient, diffuse: self.diffuse, specular: self.specular, shininess: self.shininess, pattern: self.pattern.as_ref().map(|p| p.clone_box()), reflective: self.reflective, transparency: self.transparency, refractive_index: self.refractive_index }
+	}
+}
+
 impl Material {
 	pub fn new() -> Material {
 		Material {

@@ -24,7 +24,17 @@ impl GradientPattern {
 	}
 }
 
+impl Clone for GradientPattern {
+	fn clone(&self) -> Self {
+		Self { a: self.a.clone_box(), b: self.b.clone_box(), transform: self.transform.clone() }
+	}
+}   
+
 impl Pattern for GradientPattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
+
     fn pattern_at(&self, point: &Tuple) -> Color {
         let local_point = self.transform.inverse() * point.clone();
         let distance = self.b.pattern_at(&local_point) - self.a.pattern_at(&local_point);

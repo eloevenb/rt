@@ -4,6 +4,7 @@ use crate::matrix::Matrix;
 use crate::ray::Ray;
 use crate::tuple::Tuple;
 use crate::constants::EPSILON;
+use crate::acceleration::bvh::BVH;
 use std::collections::HashMap;
 #[derive(Debug)]
 pub struct Cylinder {
@@ -14,13 +15,14 @@ pub struct Cylinder {
 	pub maximum: Option<f64>,
 	pub closed: bool,
 	pub inherit_material: bool,
+	pub bounds: Option<Bounds>,
 	index: usize,
 	parent: Option<usize>,
 }
 
 impl Cylinder {
 	pub fn new(index: usize) -> Cylinder {
-		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, minimum: None, maximum: None, closed: false, index, parent: None }
+		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, minimum: None, maximum: None, closed: false, bounds: None, index, parent: None }
 	}
 
 	pub fn check_cap(&self, ray: &Ray, t: f64) -> bool {
@@ -52,7 +54,37 @@ impl Cylinder {
 }
 
 
+impl Clone for Cylinder {
+	fn clone(&self) -> Self {
+		Cylinder { material: self.material.clone(), transform: self.transform.clone(), casts_shadow: self.casts_shadow, inherit_material: self.inherit_material, bounds: self.bounds.clone(), minimum: self.minimum, maximum: self.maximum, closed: self.closed, index: self.index, parent: self.parent }
+	}
+}
+
 impl Object for Cylinder {
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+
+	fn set_bvh(&mut self, bvh: BVH) {
+		
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		Bounds::new(Tuple::new_point(-1.0, self.minimum.unwrap_or(-std::f64::INFINITY), -1.0), Tuple::new_point(1.0, self.maximum.unwrap_or(std::f64::INFINITY), 1.0))
+	}
+
+	fn is_group(&self) -> bool {
+		false
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		self.bounds.clone()
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
+
 	fn get_inherit_material(&self) -> bool {
 		self.inherit_material
 	}
@@ -79,7 +111,7 @@ impl Object for Cylinder {
 	fn set_transform(&mut self, transform: &Matrix) {
 		self.transform = transform.clone();
 	}
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		let dist = local_point.x() * local_point.x() + local_point.z() * local_point.z();
 		if dist < 1.0 && self.maximum.is_some() && local_point.y() >= self.maximum.unwrap() - EPSILON {
 			Tuple::new_vector(0.0, 1.0, 0.0)
@@ -210,7 +242,7 @@ mod tests {
 			Tuple::new_vector(-1.0, 0.0, 0.0)
 		];
 		for i in 0..3 {
-			let n = cylinder.local_normal_at(&origins[i]);
+			let n = cylinder.local_normal_at(&origins[i], &Intersection::new(1.0, 0));
 			assert!(normals[i].approx_eq(&n), "Cylinder normal test : Normal {:?} is supposed to be {:?}", n.coordinates, normals[i].coordinates);
 		}
 	}
@@ -299,7 +331,7 @@ mod tests {
 			Tuple::new_vector(0.0, 1.0, 0.0)
 		];
 		for i in 0..3 {
-			let n = cylinder.local_normal_at(&origins[i]);
+			let n = cylinder.local_normal_at(&origins[i], &Intersection::new(1.0, 0));
 			assert!(normals[i].approx_eq(&n), "Cylinder normal test : Normal {:?} is supposed to be {:?}", n.coordinates, normals[i].coordinates);
 		}
 	}

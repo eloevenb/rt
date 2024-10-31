@@ -19,7 +19,17 @@ impl SolidPattern {
 	}
 }
 
+impl Clone for SolidPattern {
+	fn clone(&self) -> Self {
+		Self { a: self.a.clone(), transform: self.transform.clone() }
+	}
+}
+
 impl Pattern for SolidPattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
+
 	fn pattern_at(&self, _point: &Tuple) -> Color {
 		self.a
 	}

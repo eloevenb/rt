@@ -11,6 +11,8 @@ pub mod cylinder;
 pub mod cone;
 pub mod triangle;
 pub mod group;
+pub mod smooth_triangle;
+use crate::acceleration::bvh::BVH;
 use std::collections::HashMap;
 
 ////////////////////
@@ -18,10 +20,12 @@ use std::collections::HashMap;
 ////////////////////
 
 pub trait Object : Debug{
+	fn is_group(&self) -> bool;
+	fn set_bounds(&mut self, bounds: Bounds);
 	fn get_bounds(&self, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds;
 	fn get_transform(&self) -> &Matrix;
 	fn set_transform(&mut self, transform: &Matrix);
-	fn local_normal_at(&self, local_point: &Tuple) -> Tuple;
+	fn local_normal_at(&self, local_point: &Tuple, intersection: &Intersection) -> Tuple;
 	fn get_material(&self) -> &Material;
 	fn set_material(&mut self, material: Material);
 	fn get_inherit_material(&self) -> bool;
@@ -31,9 +35,9 @@ pub trait Object : Debug{
 		let local_ray = ray.transform(self.get_transform().inverse());
 		self.local_intersect(&local_ray, object_hashmap)
 	}
-	fn normal_at(&self, world_point: &Tuple, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Tuple {
+	fn normal_at(&self, world_point: &Tuple, intersection: &Intersection, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Tuple {
 		let local_point = self.world_to_object(world_point, object_hashmap);
-		let local_normal = self.local_normal_at(&local_point);
+		let local_normal = self.local_normal_at(&local_point, intersection);
 		self.normal_to_world(&local_normal, object_hashmap)
 	}
 	fn world_to_object(&self, world_point: &Tuple, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Tuple {
@@ -62,6 +66,10 @@ pub trait Object : Debug{
 	fn set_index(&mut self, index: usize);
 	fn get_parent(&self) -> Option<usize>;
 	fn set_parent(&mut self, parent: Option<usize>);
+	fn get_precomputed_bounds(&self) -> Option<Bounds>;
+	fn get_local_bounds(&self) -> Bounds;
+	fn set_bvh(&mut self, bvh: BVH);
+	fn clone_box(&self) -> Box<dyn Object>;
 }
 
 pub fn get_material(object_index: usize, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> &Material {
@@ -81,11 +89,17 @@ pub fn get_material(object_index: usize, object_hashmap: &HashMap<usize, Box<dyn
 pub struct Intersection {
 	pub t: f64,
 	pub object_index: usize,
+	pub u: Option<f64>,
+	pub v: Option<f64>,
 }
 
 impl Intersection {
 	pub fn new(t: f64, object_index: usize) -> Self {
-		Self { t, object_index }
+		Self { t, object_index, u: None, v: None }
+	}
+
+	pub fn with_uv(t: f64, object_index: usize, u: f64, v: f64) -> Self {
+		Self { t, object_index, u: Some(u), v: Some(v) }
 	}
 
 	pub fn prepare_computations(
@@ -95,7 +109,7 @@ impl Intersection {
 		objects: &HashMap<usize, Box<dyn Object>>,
 	) -> Computations {
 		let point = ray.position(self.t);
-		let normal = objects[&self.object_index].normal_at(&point, objects);
+		let normal = objects[&self.object_index].normal_at(&point, self, objects);
 		let eye = -ray.direction.clone();
 		let inside = normal.dot(&eye) < 0.0;
 		let normal = if inside { -normal } else { normal };
@@ -214,6 +228,12 @@ pub struct Bounds {
 	pub max: Tuple,
 }
 
+impl Clone for Bounds {
+	fn clone(&self) -> Self {
+		Self { min: self.min.clone(), max: self.max.clone() }
+	}
+}
+
 impl Bounds {
 	pub fn new(min: Tuple, max: Tuple) -> Self {
 		Self { min, max }
@@ -240,7 +260,7 @@ impl Bounds {
 		]
 	}
 
-	fn check_axis(&self, origin: f64, direction: f64, min: f64, max: f64) -> (f64, f64) {
+	pub fn check_axis(&self, origin: f64, direction: f64, min: f64, max: f64) -> (f64, f64) {
 		let tmin_numerator = min - origin;
 		let tmax_numerator = max - origin;
 		let tmin: f64;
@@ -260,7 +280,7 @@ impl Bounds {
 		}
 	}
 
-	fn intersects(&self, local_ray: &Ray) -> bool {
+	pub fn intersects(&self, local_ray: &Ray) -> bool {
 		let (xtmin, xtmax) = self.check_axis(local_ray.origin.x(), local_ray.direction.x(), self.min.x(), self.max.x());
 		let (ytmin, ytmax) = self.check_axis(local_ray.origin.y(), local_ray.direction.y(), self.min.y(), self.max.y());
 
@@ -278,6 +298,29 @@ impl Bounds {
 			return false;
 		}
 		true
+	}
+
+	pub fn transform(&self, transform: &Matrix) -> Self {
+		let corners = self.get_corners();
+		let transformed_corners = corners.map(|corner| *transform * corner);
+		let mut min: [f64; 3] = [std::f64::INFINITY; 3];
+		let mut max: [f64; 3] = [-std::f64::INFINITY; 3];
+
+		for corner in transformed_corners {
+			for i in 0..3 {
+				min[i] = min[i].min(corner.coordinates[i]);
+				max[i] = max[i].max(corner.coordinates[i]);
+			}
+		}
+		Self { min: Tuple::new_point(min[0], min[1], min[2]), max: Tuple::new_point(max[0], max[1], max[2]) }
+	}
+
+	pub fn merge(&self, other: &Self) -> Self {
+		Self { min: Tuple::new_point(self.min.x().min(other.min.x()), self.min.y().min(other.min.y()), self.min.z().min(other.min.z())), max: Tuple::new_point(self.max.x().max(other.max.x()), self.max.y().max(other.max.y()), self.max.z().max(other.max.z())) }
+	}
+
+	pub fn center(&self) -> Tuple {
+		Tuple::new_point((self.min.x() + self.max.x()) / 2.0, (self.min.y() + self.max.y()) / 2.0, (self.min.z() + self.max.z()) / 2.0)
 	}
 }
 
@@ -546,7 +589,7 @@ mod tests {
 			object.set_parent(Some(0));
 		}
 		object_hashmap.insert(0, Box::new(group));
-		let normal = object_hashmap[&2].as_ref().normal_at(&Tuple::new_point(1.7321, 1.1547, -5.5774), &object_hashmap);
+		let normal = object_hashmap[&2].as_ref().normal_at(&Tuple::new_point(1.7321, 1.1547, -5.5774), &Intersection::new(1.0, 2), &object_hashmap);
 		assert!(normal.approx_eq(&Tuple::new_vector(0.2857, 0.4286, -0.8571)), "Normal: {:?}", normal);
 	}
 }

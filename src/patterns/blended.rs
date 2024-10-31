@@ -20,7 +20,16 @@ impl BlendedPattern {
 	}
 }
 
+impl Clone for BlendedPattern {
+	fn clone(&self) -> Self {
+		Self { a: self.a.clone_box(), b: self.b.clone_box(), transform: self.transform.clone() }
+	}
+}
+
 impl Pattern for BlendedPattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
 	fn pattern_at(&self, point: &Tuple) -> Color {
 		let local_point = self.transform.inverse() * point.clone();
 		(self.a.pattern_at(&local_point) + self.b.pattern_at(&local_point)) * 0.5

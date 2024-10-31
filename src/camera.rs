@@ -3,7 +3,7 @@ use crate::ray::Ray;
 use crate::tuple::Tuple;
 use crate::world::World;
 use crate::canvas::Canvas;
-
+use indicatif::ProgressBar;
 #[derive(Debug)]
 pub struct Camera {
 	pub hsize: usize,
@@ -63,6 +63,19 @@ impl Camera {
 		let mut image = Canvas::new(self.hsize, self.vsize);
 		for y in 0..self.vsize - 1 {
 			for x in 0..self.hsize - 1 {
+				let ray = self.ray_for_pixel(x, y);
+				let color = world.color_at(&ray, self.max_reflections);
+				image.write_pixel(x, y, color.to_u32());
+			}
+		}
+		image
+	}
+
+	pub fn render_with_progress(&self, world: &World, pb: &ProgressBar) -> Canvas {
+		let mut image = Canvas::new(self.hsize, self.vsize);
+		for y in 0..self.vsize - 1 {
+			for x in 0..self.hsize - 1 {
+				pb.inc(1);
 				let ray = self.ray_for_pixel(x, y);
 				let color = world.color_at(&ray, self.max_reflections);
 				image.write_pixel(x, y, color.to_u32());
@@ -130,10 +143,10 @@ mod test {
 
 	#[test]
 	fn test_camera_render() {
-		let world = World::default();
+		let mut world = World::default();
 		let transform = Matrix::view_transform(&Tuple::new_point(0.0, 0.0, -5.0), &Tuple::new_point(0.0, 0.0, 0.0), &Tuple::new_vector(0.0, 1.0, 0.0));
 		let camera = Camera::with_transform(11, 11, PI / 2.0, transform, 5);
-		let image = camera.render(&world);
+		let image = camera.render(&mut world);
 		assert_eq!(image.get_pixel(5, 5), Some(Color::new(0.38066, 0.47583, 0.2855).to_u32()));
 	}
 }

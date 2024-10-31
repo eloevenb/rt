@@ -20,7 +20,17 @@ impl TestPattern {
 	}
 }
 
+impl Clone for TestPattern {
+	fn clone(&self) -> Self {
+		Self { transform: self.transform.clone() }
+	}
+}
+
 impl Pattern for TestPattern {
+	fn clone_box(&self) -> Box<dyn Pattern> {
+		Box::new(self.clone())
+	}
+
 	fn pattern_at(&self, point: &Tuple) -> Color {
 		Color::new(point.x(), point.y(), point.z())
 	}

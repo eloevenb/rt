@@ -5,23 +5,55 @@ use super::{Object, Intersection, Bounds};
 use crate::matrix::Matrix;
 use crate::material::Material;
 use std::collections::HashMap;
+use crate::acceleration::bvh::BVH;
 #[derive(Debug)]
 pub struct Plane {
 	pub transform: Matrix,
 	pub material: Material,
 	pub casts_shadow: bool,
 	pub inherit_material: bool,
+	pub bounds: Option<Bounds>,
 	index: usize,
 	parent: Option<usize>
 }
 
 impl Plane {
 	pub fn new(index: usize) -> Self {
-		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, inherit_material: false, index, parent: None }
+		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, inherit_material: false, bounds: None, index, parent: None }
+	}
+}
+
+impl Clone for Plane {
+	fn clone(&self) -> Self {
+		Plane { transform: self.transform.clone(), material: self.material.clone(), casts_shadow: self.casts_shadow, inherit_material: self.inherit_material, bounds: self.bounds.clone(), index: self.index, parent: self.parent }
 	}
 }
 
 impl Object for Plane {
+	fn clone_box(&self) -> Box<dyn Object> {
+		Box::new(self.clone())
+	}
+
+	fn set_bvh(&mut self, bvh: BVH) {
+		
+	}
+
+	fn get_local_bounds(&self) -> Bounds {
+		Bounds::new(Tuple::new_point(-std::f64::INFINITY, -EPSILON, -std::f64::INFINITY), Tuple::new_point(std::f64::INFINITY, EPSILON, std::f64::INFINITY))
+	}
+
+	fn is_group(&self) -> bool {
+		false
+	}
+
+	fn get_precomputed_bounds(&self) -> Option<Bounds> {
+		self.bounds.clone()
+	}
+
+	fn set_bounds(&mut self, bounds: Bounds) {
+		self.bounds = Some(bounds);
+	}
+
 	fn get_inherit_material(&self) -> bool {
 		self.inherit_material
 	}
@@ -50,7 +82,7 @@ impl Object for Plane {
 		self.transform = transform.clone();
 	}
 
-	fn local_normal_at(&self, _local_point: &Tuple) -> Tuple {
+	fn local_normal_at(&self, _local_point: &Tuple, _intersection: &Intersection) -> Tuple {
 		Tuple::new_vector(0.0, 1.0, 0.0)
 	}
 
@@ -92,9 +124,9 @@ mod tests {
 	#[test]
 	fn test_normal_of_plane_is_constant_everywhere() {
 		let p = Plane::new(0);
-		let n1 = p.local_normal_at(&Tuple::new_point(0.0, 0.0, 0.0));
-		let n2 = p.local_normal_at(&Tuple::new_point(10.0, 0.0, -10.0));
-		let n3 = p.local_normal_at(&Tuple::new_point(-5.0, 0.0, 150.0));
+		let n1 = p.local_normal_at(&Tuple::new_point(0.0, 0.0, 0.0), &Intersection::new(1.0, 0));
+		let n2 = p.local_normal_at(&Tuple::new_point(10.0, 0.0, -10.0), &Intersection::new(1.0, 0));
+		let n3 = p.local_normal_at(&Tuple::new_point(-5.0, 0.0, 150.0), &Intersection::new(1.0, 0));
 		assert!(n1.approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 		assert!(n2.approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));
 		assert!(n3.approx_eq(&Tuple::new_vector(0.0, 1.0, 0.0)));

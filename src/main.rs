@@ -3,26 +3,26 @@ use rt::objects::Object;
 use rt::tuple::Tuple;
 use rt::color::Color;
 use rt::matrix::Matrix;
-use rt::objects::plane::Plane;
 use rt::material::Material;
 use rt::world::World;
 use rt::camera::Camera;
 use std::f64::consts::PI;
 use std::fs;
-use rt::patterns::checker::CheckerPattern;
-use rt::patterns::solid::SolidPattern;
-use rt::objects::group::Group;
-use rt::objects::cube::Cube;
 use rt::light::PointLight;
-use rt::groups::hexagon;
-use rt::objects::sphere::Sphere;
+use std::env;
+use indicatif::ProgressBar;
+use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
+use rt::objects::{cube::Cube, plane::Plane, group::Group};
+use rt::acceleration::bvh::BVH;
+use std::collections::HashMap;
+const WIDTH: usize = 800;
+const HEIGHT: usize = 800;
 
-const WIDTH: usize = 1920;
-const HEIGHT: usize = 1080;
-
-fn initialize_world() -> World {
+fn initialize_world(obj_path: &str) -> World {
     let mut world = World::new();
+
     let wall_width = 1.0 / 20.0;
+
     let mirror_depth = wall_width / 10.0;
     
     let mut walls_material = Material::plank(0.2, 0.8, Color::new(0.49,0.36,0.24), Color::new(0.64, 0.454, 0.286), Color::new(0.39,0.26,0.18), 0.2, 11234);
@@ -115,35 +115,62 @@ fn initialize_world() -> World {
     room.set_transform(&(Matrix::scaling(5.0, 2.0, 5.0)));
     world.add_object(Box::new(room));
 
-
-    let hexagon_index = hexagon::hexagon(world.next_id, &mut world.objects);
-    if let Some(object) = world.objects.get_mut(&hexagon_index) {
-        object.set_transform(&(Matrix::translation(0.0, 1.5, 1.0) * Matrix::rotation_x(PI / 2.0)));
-        object.set_material(Material::metal(
-            0.3,
-            0.6,
-            Color::new(0.8, 0.8, 0.8),
-            Color::new(0.7, 0.7, 0.7),
-            8.0,
-            1,
-        ));
+    let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
+    eprintln!("Totatl objects : {}", parser.next_index);
+    eprintln!("Triangles : {}", parser.triangles.len());
+    eprintln!("Smooth trianles : {}", parser.smooth_triangles.len());
+    eprintln!("Vertices : {}", parser.vertices.len());
+    eprintln!("Groups : {}", parser.groups.len());
+    for triangle in parser.triangles {
+        let triangle_index = triangle.get_index();
+        world.add_object_with_index(Box::new(triangle), triangle_index);
     }
-    world.next_id = hexagon_index + 1;
+    for smooth_triangle in parser.smooth_triangles {
+        let smooth_triangle_index = smooth_triangle.get_index();
+        world.add_object_with_index(Box::new(smooth_triangle), smooth_triangle_index);
+    }
+    for group in parser.groups {
+        let group_index = group.get_index();
+        world.add_object_with_index(Box::new(group), group_index);
+    }
+    let default_group_index = parser.default_group.get_index();
+    parser.default_group.set_material(Material::metal(
+        0.3,
+        0.6,
+        Color::new(0.8, 0.8, 0.8),
+        Color::new(0.7, 0.7, 0.7),
+        8.0,
+        1,
+    ));
 
-    let mut glass_sphere = Sphere::new(world.next_id);
-    glass_sphere.set_transform(&(Matrix::translation(0.0, 1.5, 1.0) * Matrix::scaling(0.5, 0.5, 0.5)));
-    glass_sphere.set_material(Material::glass());
-    world.add_object(Box::new(glass_sphere));
+    world.group_children.insert(default_group_index, parser.indices.clone());
+    world.add_object_with_index(Box::new(parser.default_group), default_group_index);
+    world.next_id = parser.next_index;
 
     let light = PointLight::new(Tuple::new_point(0.0, 1.5, -4.0), Color::new(1.0, 1.0, 1.0));
     world.lights.push(light);
 
+    for (&group_idx, children) in &world.group_children {
+        let mut filtered_objects: HashMap<usize, Box<dyn Object>> = HashMap::new();
+        for (idx, obj) in world.objects.iter() {
+            if children.contains(&idx) {
+                filtered_objects.insert(*idx, obj.clone_box());
+            }
+        }
+        let bvh = BVH::new(&mut filtered_objects, 10);
+        let group = world.objects.get_mut(&group_idx).unwrap();
+        group.set_bvh(bvh);
+    }
+
     world
 }
 
-fn main() {
-    let world = initialize_world();
+// REFACTORING TO DO FOR BVH : GROUPS SHOULD NOT IMPLEMENT OBJECT, AND SHOULD BE STORED IN A DIFFERENT ARRAY
 
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let world = initialize_world(&args[1]);
+    let pb = ProgressBar::new(WIDTH as u64 * HEIGHT as u64);
     let camera: Camera = Camera::with_transform(
         WIDTH,
         HEIGHT,
@@ -153,11 +180,12 @@ fn main() {
             &Tuple::new_point(0.0, 1.5, -3.0),
             &Tuple::new_vector(0.0, 1.0, 0.0)
         ),
-        5
+        2
     );
 
-    let canvas = camera.render(&world);
-
+    pb.set_message("Rendering...");
+    let canvas = camera.render_with_progress(&world, &pb);
+    pb.finish();
     let mut window = Window::new(
         "Ray Tracer",
         WIDTH,
