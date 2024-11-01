@@ -1,5 +1,5 @@
 use minifb::{Key, Window, WindowOptions};
-use rt::objects::Object;
+use rt::objects::{smooth_triangle, Object};
 use rt::tuple::Tuple;
 use rt::color::Color;
 use rt::matrix::Matrix;
@@ -15,10 +15,10 @@ use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
 use rt::objects::{cube::Cube, plane::Plane, group::Group};
 use rt::acceleration::bvh::BVH;
 use std::collections::HashMap;
-const WIDTH: usize = 800;
-const HEIGHT: usize = 800;
+const WIDTH: usize = 600;
+const HEIGHT: usize = 400;
 
-fn initialize_world(obj_path: &str) -> World {
+fn initialize_world(args: &Vec<String>) -> World {
     let mut world = World::new();
 
     let wall_width = 1.0 / 20.0;
@@ -57,7 +57,7 @@ fn initialize_world(obj_path: &str) -> World {
     world.add_object(Box::new(front_wall));
 
     let mut walls_group = Group::new(world.next_id);
-    for index in walls_group_indices {
+    for index in walls_group_indices.clone() {
         walls_group.add_object(index);
         if let Some(object) = world.objects.get_mut(&index) {
             object.set_parent(Some(walls_group.get_index()));
@@ -66,7 +66,7 @@ fn initialize_world(obj_path: &str) -> World {
     walls_group.set_material(walls_material);
     let walls_group_index = walls_group.get_index();
     world.add_object(Box::new(walls_group));
-
+    
     let mut floor = Plane::new(world.next_id);
     floor.material.pattern = Some(Box::new(CheckerPattern::new_with_transform(
         Box::new(SolidPattern::new(Color::DARK_GRAY)),
@@ -76,25 +76,25 @@ fn initialize_world(obj_path: &str) -> World {
     floor.material.ambient = 0.5;
     floor.material.diffuse = 0.4;
     floor.material.specular = 0.5;
-    floor.material.shininess = 200.0;
+    floor.material.shininess = 201.0;
     floor.material.reflective = 0.3;
     floor.casts_shadow = false;
     world.add_object(Box::new(floor));
-
+    
     let mut ceiling = Plane::new(world.next_id);
     ceiling.set_transform(&(Matrix::translation(0.0, 2.0, 0.0)));
     ceiling.material.pattern = Some(Box::new(SolidPattern::new(Color::WHITE)));
     ceiling.material.ambient = 0.3;
-    ceiling.material.diffuse = 0.7;
+    ceiling.material.diffuse = 0.5;
     ceiling.material.specular = 0.0;
     ceiling.casts_shadow = false;
     world.add_object(Box::new(ceiling));
-
+    
     let mut mirror = Cube::new(world.next_id);
     mirror.set_transform(
         &(Matrix::translation(0.0, 0.75, 1.0 - mirror_depth - wall_width)
-          * Matrix::scaling(0.3, 0.7, mirror_depth)
-    ));
+        * Matrix::scaling(0.3, 0.7, mirror_depth)
+        ));
     mirror.material.pattern = None;
     mirror.material.color = Color::new(0.0, 0.0, 0.0);
     mirror.material.ambient = 0.1;
@@ -104,7 +104,7 @@ fn initialize_world(obj_path: &str) -> World {
     mirror.material.reflective = 0.9;
     mirror.casts_shadow = false;
     world.add_object(Box::new(mirror));
-
+        
     let mut room = Group::new(world.next_id);
     for i in walls_group_index..world.next_id{
         room.add_object(i);
@@ -115,52 +115,51 @@ fn initialize_world(obj_path: &str) -> World {
     room.set_transform(&(Matrix::scaling(5.0, 2.0, 5.0)));
     world.add_object(Box::new(room));
 
-    let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
-    eprintln!("Totatl objects : {}", parser.next_index);
-    eprintln!("Triangles : {}", parser.triangles.len());
-    eprintln!("Smooth trianles : {}", parser.smooth_triangles.len());
-    eprintln!("Vertices : {}", parser.vertices.len());
-    eprintln!("Groups : {}", parser.groups.len());
-    for triangle in parser.triangles {
-        let triangle_index = triangle.get_index();
-        world.add_object_with_index(Box::new(triangle), triangle_index);
-    }
-    for smooth_triangle in parser.smooth_triangles {
-        let smooth_triangle_index = smooth_triangle.get_index();
-        world.add_object_with_index(Box::new(smooth_triangle), smooth_triangle_index);
-    }
-    for group in parser.groups {
-        let group_index = group.get_index();
-        world.add_object_with_index(Box::new(group), group_index);
-    }
-    let default_group_index = parser.default_group.get_index();
-    parser.default_group.set_material(Material::metal(
-        0.3,
-        0.6,
-        Color::new(0.8, 0.8, 0.8),
-        Color::new(0.7, 0.7, 0.7),
-        8.0,
-        1,
-    ));
 
-    world.group_children.insert(default_group_index, parser.indices.clone());
-    world.add_object_with_index(Box::new(parser.default_group), default_group_index);
-    world.next_id = parser.next_index;
+    if args.len() > 1 {
+        let obj_path = &args[1];
+        let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
+        eprintln!("Total objects: {}", parser.next_index);
+        eprintln!("Triangles : {}", parser.triangles.len());
+        eprintln!("Smooth triangles : {}", parser.smooth_triangles.len());
+        eprintln!("Vertices : {}", parser.vertices.len());
+        eprintln!("Groups  : {}", parser.groups.len());
+        eprintln!("Materials : {}", parser.materials.len());
+        for triangle in parser.triangles {
+            let triangle_index = triangle.get_index();
+            world.add_object_with_index(Box::new(triangle), triangle_index);
+        }
+        for smooth_triangle in parser.smooth_triangles {
+            let smooth_triangle_index = smooth_triangle.get_index();
+            world.add_object_with_index(Box::new(smooth_triangle), smooth_triangle_index);
+        }
+        for group in parser.groups {
+            let group_index = group.get_index();
+            world.add_object_with_index(Box::new(group), group_index);
+        }
+        let default_group_index = parser.default_group.get_index();
+        parser.default_group.set_transform(&(Matrix::translation(0.0, 0.0, 1.0) * Matrix::rotation_y(4.0 * PI / 6.0) * Matrix::scaling(0.1, 0.1, 0.1)));
+
+        world.group_children.insert(default_group_index, parser.indices.clone());
+        world.add_object_with_index(Box::new(parser.default_group), default_group_index);
+        world.next_id = parser.next_index;
+
+        for (&group_idx, children) in &world.group_children {
+            let mut filtered_objects: HashMap<usize, Box<dyn Object>> = HashMap::new();
+            for (idx, obj) in world.objects.iter() {
+                if children.contains(&idx) {
+                    filtered_objects.insert(*idx, obj.clone_box());
+                }
+            }
+            let bvh = BVH::new(&mut filtered_objects, 8);
+            let group = world.objects.get_mut(&group_idx).unwrap();
+            group.set_bvh(bvh);
+        }
+    }
 
     let light = PointLight::new(Tuple::new_point(0.0, 1.5, -4.0), Color::new(1.0, 1.0, 1.0));
     world.lights.push(light);
 
-    for (&group_idx, children) in &world.group_children {
-        let mut filtered_objects: HashMap<usize, Box<dyn Object>> = HashMap::new();
-        for (idx, obj) in world.objects.iter() {
-            if children.contains(&idx) {
-                filtered_objects.insert(*idx, obj.clone_box());
-            }
-        }
-        let bvh = BVH::new(&mut filtered_objects, 10);
-        let group = world.objects.get_mut(&group_idx).unwrap();
-        group.set_bvh(bvh);
-    }
 
     world
 }
@@ -169,7 +168,7 @@ fn initialize_world(obj_path: &str) -> World {
 
 fn main() {
     let args: Vec<String> = env::args().collect();
-    let world = initialize_world(&args[1]);
+    let world = initialize_world(&args);
     let pb = ProgressBar::new(WIDTH as u64 * HEIGHT as u64);
     let camera: Camera = Camera::with_transform(
         WIDTH,

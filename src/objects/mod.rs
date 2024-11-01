@@ -70,6 +70,7 @@ pub trait Object : Debug{
 	fn get_local_bounds(&self) -> Bounds;
 	fn set_bvh(&mut self, bvh: BVH);
 	fn clone_box(&self) -> Box<dyn Object>;
+	fn get_children(&self) -> Vec<usize>;
 }
 
 pub fn get_material(object_index: usize, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> &Material {
@@ -164,6 +165,12 @@ impl Intersection {
 impl PartialEq for Intersection {
 	fn eq(&self, other: &Self) -> bool {
 		self.t == other.t && self.object_index == other.object_index
+	}
+}
+
+impl Clone for Intersection {
+	fn clone(&self) -> Self {
+		Self { t: self.t, object_index: self.object_index, u: self.u, v: self.v }
 	}
 }
 

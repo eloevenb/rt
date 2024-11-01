@@ -2,6 +2,7 @@ use crate::objects::{Object, Bounds};
 use crate::ray::Ray;
 use crate::objects::Intersection;
 use std::collections::HashMap;
+use crate::matrix::Matrix;
 
 #[derive(Debug)]
 pub struct BVHNode {
@@ -9,6 +10,7 @@ pub struct BVHNode {
     left: Option<Box<BVHNode>>,
     right: Option<Box<BVHNode>>,
     object_indices: Vec<usize>,
+    accumulated_inverse_transform: Matrix,
 }
 
 #[derive(Debug)]
@@ -39,27 +41,91 @@ impl BVH {
             }
         }
 
-		let object_indices = objects.keys().filter(|&idx| !objects[idx].is_group()).map(|&idx| idx).collect::<Vec<usize>>();
+        let root_groups: Vec<usize> = objects.keys()
+            .filter(|&&idx| objects[&idx].is_group() && (objects[&idx].get_parent().is_none() || objects[&idx].get_parent().unwrap() == idx))
+            .copied()
+            .collect();
 
-        bvh.root = Some(bvh.build_node(&object_indices, bvh.depth));
+        let non_group_indices: Vec<usize> = objects.keys()
+            .filter(|&&idx| !objects[&idx].is_group())
+            .copied()
+            .collect();
+
+        if root_groups.is_empty() {
+            bvh.root = Some(bvh.build_node(objects, &non_group_indices, bvh.depth, Matrix::identity(4,4)));
+        } else {
+            bvh.root = Some(bvh.build_node(objects, &root_groups, bvh.depth, Matrix::identity(4,4)));
+        }
 
         bvh
     }
 
-    fn build_node(&self, object_indices: &[usize], depth: usize) -> BVHNode {
+    fn build_node(&self, objects: &HashMap<usize, Box<dyn Object>>, object_indices: &[usize], depth: usize, parent_transform: Matrix) -> BVHNode {
+        if object_indices.len() == 1 {
+            let idx = object_indices[0];
+            let obj = &objects[&idx];
+            
+            if obj.is_group() {
+                let transform = parent_transform * obj.get_transform().inverse();
+                let children: Vec<usize> = obj.get_children();
+                
+                if children.is_empty() {
+                    return BVHNode {
+                        bounds: self.bounds_cache[&idx].clone(),
+                        left: None,
+                        right: None,
+                        object_indices: vec![idx],
+                        accumulated_inverse_transform: transform,
+                    };
+                }
+
+                if children.len() >= 2 {
+                    let (left_indices, right_indices) = self.split_objects(&children);
+                    let left_node = self.build_node(objects, &left_indices, depth - 1, transform);
+                    let right_node = self.build_node(objects, &right_indices, depth - 1, transform);
+                    let bounds = left_node.bounds.merge(&right_node.bounds);
+                    return BVHNode {
+                        bounds,
+                        left: Some(Box::new(left_node)),
+                        right: Some(Box::new(right_node)),
+                        object_indices: vec![idx],
+                        accumulated_inverse_transform: transform,
+                    };
+                } else {
+                    let child_node = self.build_node(objects, &children, depth - 1, transform);
+                    return BVHNode {
+                        bounds: self.bounds_cache[&idx].clone(),
+                        left: Some(Box::new(child_node)),
+                        right: None,
+                        object_indices: vec![idx],
+                        accumulated_inverse_transform: transform,
+                    };
+                }
+            } else {
+                return BVHNode {
+                    bounds: self.bounds_cache[&idx].clone(),
+                    left: None,
+                    right: None,
+                    object_indices: vec![idx],
+                    accumulated_inverse_transform: parent_transform,
+                };
+            }
+        }
+
         if object_indices.len() <= 4 || depth == 0 {
             return BVHNode {
                 bounds: self.compute_bounds_for_objects(object_indices),
                 left: None,
                 right: None,
                 object_indices: object_indices.to_vec(),
+                accumulated_inverse_transform: parent_transform,
             };
         }
 
         let (left_indices, right_indices) = self.split_objects(object_indices);
         
-        let left = Box::new(self.build_node(&left_indices, depth - 1));
-        let right = Box::new(self.build_node(&right_indices, depth - 1));
+        let left = Box::new(self.build_node(objects, &left_indices, depth - 1, parent_transform));
+        let right = Box::new(self.build_node(objects, &right_indices, depth - 1, parent_transform));
         
         let bounds = left.bounds.merge(&right.bounds);
 
@@ -68,6 +134,7 @@ impl BVH {
             left: Some(left),
             right: Some(right),
             object_indices: Vec::new(),
+            accumulated_inverse_transform: parent_transform,
         }
     }
 
@@ -86,7 +153,7 @@ impl BVH {
         indices.sort_by(|&a, &b| {
             let center_a = self.bounds_cache[&a].center().coordinates[axis];
             let center_b = self.bounds_cache[&b].center().coordinates[axis];
-            center_a.partial_cmp(&center_b).unwrap()
+            center_a.partial_cmp(&center_b).unwrap_or(std::cmp::Ordering::Equal)
         });
 
         let mid = indices.len() / 2;
@@ -141,22 +208,28 @@ impl BVHNode {
         if !self.bounds.intersects(ray) {
             return;
         }
+
+        let transformed_ray = if self.accumulated_inverse_transform != Matrix::identity(4,4) {
+            ray.transform(self.accumulated_inverse_transform)
+        } else {
+            ray.clone()
+        };
+
         if !self.object_indices.is_empty() {
-            // Leaf node
             for &idx in &self.object_indices {
-                intersections.extend(objects[&idx].intersect(ray, objects));
+                if objects[&idx].is_group() {
+                    eprintln!("Group in leaf node of BVH");
+                    // intersections.extend(objects[&idx].intersect(&transformed_ray, objects));
+                } else {
+                    intersections.extend(objects[&idx].intersect(&transformed_ray, objects));
+                }
             }
         } else {
-            // Internal node
             if let Some(left) = &self.left {
-				if left.bounds.intersects(ray) {
-					left.intersect(ray, objects, intersections);
-				}
+                left.intersect(&transformed_ray, objects, intersections);
             }
             if let Some(right) = &self.right {
-				if right.bounds.intersects(ray) {
-					right.intersect(ray, objects, intersections);
-				}
+                right.intersect(&transformed_ray, objects, intersections);
             }
         }
     }

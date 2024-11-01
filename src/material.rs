@@ -21,11 +21,12 @@ pub struct Material {
 	pub reflective: f64,
 	pub transparency: f64,
 	pub refractive_index: f64,
+	pub emission: Color,
 }
 
 impl Clone for Material {
 	fn clone(&self) -> Self {
-		Material { color: self.color.clone(), ambient: self.ambient, diffuse: self.diffuse, specular: self.specular, shininess: self.shininess, pattern: self.pattern.as_ref().map(|p| p.clone_box()), reflective: self.reflective, transparency: self.transparency, refractive_index: self.refractive_index }
+		Material { color: self.color.clone(), ambient: self.ambient, diffuse: self.diffuse, specular: self.specular, shininess: self.shininess, pattern: self.pattern.as_ref().map(|p| p.clone_box()), reflective: self.reflective, transparency: self.transparency, refractive_index: self.refractive_index, emission: self.emission }
 	}
 }
 
@@ -40,6 +41,7 @@ impl Material {
 			reflective: 0.0,
 			transparency: 0.0,
 			refractive_index: 1.0,
+			emission: Color::new(0.0, 0.0, 0.0),
 			pattern: None,
 		}
 	}
@@ -70,7 +72,7 @@ impl Material {
 				specular = light.intensity * self.specular * factor;
 			}
 		}
-		ambient + diffuse + specular
+		ambient + diffuse + specular + self.emission
 	}
 
 	pub fn plank(width: f64, grain_frequency: f64, wood_color: Color, grain_color: Color, outline_color: Color, outline_width: f64, seed: u32) -> Material {

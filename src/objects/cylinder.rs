@@ -64,9 +64,12 @@ impl Object for Cylinder {
 	fn clone_box(&self) -> Box<dyn Object> {
 		Box::new(self.clone())
 	}
+	fn get_children(&self) -> Vec<usize> {
+		vec![]
+	}
 
-	fn set_bvh(&mut self, bvh: BVH) {
-		
+	fn set_bvh(&mut self, _bvh: BVH) {
+		unimplemented!()
 	}
 
 	fn get_local_bounds(&self) -> Bounds {
