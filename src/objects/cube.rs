@@ -17,6 +17,9 @@ pub struct Cube {
 	parent: Option<usize>,
 }
 
+unsafe impl Send for Cube {}
+unsafe impl Sync for Cube {}
+
 impl Cube {
 	pub fn new(index: usize) -> Cube {
 		Cube { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, bounds: None, index, parent: None }

@@ -10,7 +10,8 @@ pub struct BVHNode {
     left: Option<Box<BVHNode>>,
     right: Option<Box<BVHNode>>,
     object_indices: Vec<usize>,
-    accumulated_inverse_transform: Matrix,
+    transform: Matrix,
+    inverse_transform: Matrix,
 }
 
 #[derive(Debug)]
@@ -75,7 +76,8 @@ impl BVH {
                         left: None,
                         right: None,
                         object_indices: vec![idx],
-                        accumulated_inverse_transform: transform,
+                        inverse_transform: obj.get_transform().inverse(),
+                        transform: obj.get_transform().clone(),
                     };
                 }
 
@@ -89,7 +91,8 @@ impl BVH {
                         left: Some(Box::new(left_node)),
                         right: Some(Box::new(right_node)),
                         object_indices: vec![idx],
-                        accumulated_inverse_transform: transform,
+                        inverse_transform: obj.get_transform().inverse(),
+                        transform: obj.get_transform().clone(),
                     };
                 } else {
                     let child_node = self.build_node(objects, &children, depth - 1, transform);
@@ -98,7 +101,8 @@ impl BVH {
                         left: Some(Box::new(child_node)),
                         right: None,
                         object_indices: vec![idx],
-                        accumulated_inverse_transform: transform,
+                        inverse_transform: obj.get_transform().inverse(),
+                        transform: obj.get_transform().clone(),
                     };
                 }
             } else {
@@ -107,7 +111,8 @@ impl BVH {
                     left: None,
                     right: None,
                     object_indices: vec![idx],
-                    accumulated_inverse_transform: parent_transform,
+                    inverse_transform: obj.get_transform().inverse(),
+                    transform: obj.get_transform().clone(),
                 };
             }
         }
@@ -118,7 +123,8 @@ impl BVH {
                 left: None,
                 right: None,
                 object_indices: object_indices.to_vec(),
-                accumulated_inverse_transform: parent_transform,
+                inverse_transform: parent_transform,
+                transform: Matrix::identity(4,4),
             };
         }
 
@@ -134,7 +140,8 @@ impl BVH {
             left: Some(left),
             right: Some(right),
             object_indices: Vec::new(),
-            accumulated_inverse_transform: parent_transform,
+            inverse_transform: parent_transform,
+            transform: Matrix::identity(4,4),
         }
     }
 
@@ -205,15 +212,15 @@ impl BVH {
 
 impl BVHNode {
     fn intersect(&self, ray: &Ray, objects: &HashMap<usize, Box<dyn Object>>, intersections: &mut Vec<Intersection>) {
-        if !self.bounds.intersects(ray) {
-            return;
-        }
-
-        let transformed_ray = if self.accumulated_inverse_transform != Matrix::identity(4,4) {
-            ray.transform(self.accumulated_inverse_transform)
+        let local_ray = if self.inverse_transform != Matrix::identity(4,4) {
+            ray.transform(self.inverse_transform)
         } else {
             ray.clone()
         };
+
+        if !self.bounds.intersects(&local_ray) {
+            return;
+        }
 
         if !self.object_indices.is_empty() {
             for &idx in &self.object_indices {
@@ -221,15 +228,15 @@ impl BVHNode {
                     eprintln!("Group in leaf node of BVH");
                     // intersections.extend(objects[&idx].intersect(&transformed_ray, objects));
                 } else {
-                    intersections.extend(objects[&idx].intersect(&transformed_ray, objects));
+                    intersections.extend(objects[&idx].intersect(&local_ray, objects));
                 }
             }
         } else {
             if let Some(left) = &self.left {
-                left.intersect(&transformed_ray, objects, intersections);
+                left.intersect(&local_ray, objects, intersections);
             }
             if let Some(right) = &self.right {
-                right.intersect(&transformed_ray, objects, intersections);
+                right.intersect(&local_ray, objects, intersections);
             }
         }
     }

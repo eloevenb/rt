@@ -34,6 +34,9 @@ impl Group {
 
 }
 
+unsafe impl Send for Group {}
+unsafe impl Sync for Group {}
+
 impl Clone for Group {
 	fn clone(&self) -> Self {
 		Group { object_indices: self.object_indices.clone(), transform: self.transform.clone(), inherit_material: self.inherit_material, material: self.material.clone(), name: self.name.clone(), index: self.index, parent: self.parent, bounds: self.bounds.clone(), bvh: None}

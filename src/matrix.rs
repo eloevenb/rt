@@ -109,15 +109,37 @@ impl Matrix {
 	}
 
 	pub fn inverse(&self) -> Self {
-		let determinant = self.determinant();
-		let mut cofactor_matrix = Matrix::new(self.height, self.width);
-		for i in 0..self.height {
-			for j in 0..self.width {
-				cofactor_matrix.set(j, i, self.cofactor(i, j) / determinant);
-			}
-		}
-		cofactor_matrix
-	}
+        let [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p] = self.data;
+
+        let mut out = [
+			f * k * p - f * o * l - g * j * p + g * n * l + h * j * o - h * n * k,
+			-b * k * p + b * o * l + c * j * p - c * n * l - d * j * o + d * n * k,
+			b * g * p - b * o * h - c * f * p + c * n * h + d * f * o - d * n * g,
+			-b * g * l + b * k * h + c * f * l - c * j * h - d * f * k + d * j * g,
+			-e * k * p + e * o * l + g * i * p - g * m * l - h * i * o + h * m * k,
+			a * k * p - a * o * l - c * i * p + c * m * l + d * i * o - d * m * k,
+			-a * g * p + a * o * h + c * e * p - c * m * h - d * e * o + d * m * g,
+			a * g * l - a * k * h - c * e * l + c * i * h + d * e * k - d * i * g,
+			e * j * p - e * n * l - f * i * p + f * m * l + h * i * n - h * m * j,
+			-a * j * p + a * n * l + b * i * p - b * m * l - d * i * n + d * m * j,
+			a * f * p - a * n * h - b * e * p + b * m * h + d * e * n - d * m * f,
+			-a * f * l + a * j * h + b * e * l - b * i * h - d * e * j + d * i * f,
+			-e * j * o + e * n * k + f * i * o - f * m * k - g * i * n + g * m * j,
+			a * j * o - a * n * k - b * i * o + b * m * k + c * i * n - c * m * j,
+			-a * f * o + a * n * g + b * e * o - b * m * g - c * e * n + c * m * f,
+			a * f * k - a * j * g - b * e * k + b * i * g + c * e * j - c * i * f,
+        ];
+
+        let det = a * out[0] + e * out[1] + i * out[2] + m * out[3];
+        assert_ne!(det, 0.0);
+        let inv_det = 1.0 / det;
+        for y in 0..4 {
+            for x in 0..4 {
+                out[y * 4 + x] *= inv_det;
+            }
+        }
+        Matrix::from_array(out, 4, 4)
+    }
 
 	pub fn translation(x: f64, y: f64, z: f64) -> Self {
 		let mut matrix = Matrix::identity(4, 4);

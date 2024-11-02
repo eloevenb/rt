@@ -29,6 +29,9 @@ impl Sphere {
 	}
 }
 
+unsafe impl Send for Sphere {}
+unsafe impl Sync for Sphere {}
+
 impl Clone for Sphere {
 	fn clone(&self) -> Self {
 		Sphere { transform: self.transform.clone(), material: self.material.clone(), casts_shadow: self.casts_shadow, inherit_material: self.inherit_material, bounds: self.bounds.clone(), index: self.index, parent: self.parent }

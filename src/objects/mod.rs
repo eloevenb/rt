@@ -19,7 +19,7 @@ use std::collections::HashMap;
 /// Object Trait ///			
 ////////////////////
 
-pub trait Object : Debug{
+pub trait Object : Debug + Send + Sync {
 	fn is_group(&self) -> bool;
 	fn set_bounds(&mut self, bounds: Bounds);
 	fn get_bounds(&self, object_hashmap: &HashMap<usize, Box<dyn Object>>) -> Bounds;

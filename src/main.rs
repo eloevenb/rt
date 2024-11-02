@@ -1,24 +1,25 @@
 use minifb::{Key, Window, WindowOptions};
-use rt::objects::{smooth_triangle, Object};
+use rt::objects::Object;
 use rt::tuple::Tuple;
 use rt::color::Color;
 use rt::matrix::Matrix;
 use rt::material::Material;
 use rt::world::World;
 use rt::camera::Camera;
+use rt::canvas::Canvas;
 use std::f64::consts::PI;
 use std::fs;
 use rt::light::PointLight;
-use std::env;
-use indicatif::ProgressBar;
 use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
 use rt::objects::{cube::Cube, plane::Plane, group::Group};
 use rt::acceleration::bvh::BVH;
 use std::collections::HashMap;
-const WIDTH: usize = 300;
-const HEIGHT: usize = 200;
+use rt::acceleration::parallel_renderer::ParallelRenderer;
+use std::sync::Arc;
+use clap::Parser;
+use rt::config::CliArgs;
 
-fn initialize_world(args: &Vec<String>) -> World {
+fn initialize_world(args: &CliArgs) -> World {
     let mut world = World::new();
 
     let wall_width = 1.0 / 20.0;
@@ -115,9 +116,8 @@ fn initialize_world(args: &Vec<String>) -> World {
     world.add_object(Box::new(room));
 
 
-    if args.len() > 1 {
-        let obj_path = &args[1];
-        let mut parser = rt::parser::Parser::parse(obj_path, world.next_id);
+    if let Some(obj_path) = &args.obj_path {
+        let mut parser = rt::parser::Parser::parse(&obj_path, world.next_id);
         eprintln!("Total objects: {}", parser.next_index);
         eprintln!("Triangles : {}", parser.triangles.len());
         eprintln!("Smooth triangles : {}", parser.smooth_triangles.len());
@@ -137,7 +137,7 @@ fn initialize_world(args: &Vec<String>) -> World {
             world.add_object_with_index(Box::new(group), group_index);
         }
         let default_group_index = parser.default_group.get_index();
-        parser.default_group.set_transform(&(Matrix::translation(0.0, 0.0, 1.0) * Matrix::rotation_y(4.0 * PI / 6.0) * Matrix::scaling(0.1, 0.1, 0.1)));
+        parser.default_group.set_transform(&(Matrix::translation(0.0, 0.0, 1.0) * Matrix::rotation_y(4.0 * PI / 6.0) * Matrix::scaling(0.5, 0.5, 0.5)));
         parser.default_group.material.color = Color::new(0.4, 0.4, 0.4);
         parser.default_group.material.transparency = 0.0;
         parser.default_group.material.reflective = 0.5;
@@ -173,12 +173,11 @@ fn initialize_world(args: &Vec<String>) -> World {
 // REFACTORING TO DO FOR BVH : GROUPS SHOULD NOT IMPLEMENT OBJECT, AND SHOULD BE STORED IN A DIFFERENT ARRAY
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let args: CliArgs = CliArgs::parse();
     let world = initialize_world(&args);
-    let pb = ProgressBar::new(WIDTH as u64 * HEIGHT as u64);
     let camera: Camera = Camera::with_transform(
-        WIDTH,
-        HEIGHT,
+        args.width,
+        args.height,
         PI / 3.0,
         Matrix::view_transform(
             &Tuple::new_point(0.0, 1.5, -4.0),
@@ -187,22 +186,24 @@ fn main() {
         ),
         2
     );
-
-    pb.set_message("Rendering...");
-    let canvas = camera.render_with_progress(&world, &pb);
-    pb.finish();
+    let canvas = if args.multi_threading {
+        let renderer = ParallelRenderer::new(args.threads);
+        renderer.render(&camera, Arc::new(world))
+    } else {
+        camera.render(&world)
+    };
     let mut window = Window::new(
         "Ray Tracer",
-        WIDTH,
-        HEIGHT,
+        args.width,
+        args.height,
         WindowOptions::default()
     ).unwrap_or_else(|e| {
         panic!("{}", e);
     });
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
-        window.update_with_buffer(canvas.get_pixels(), WIDTH, HEIGHT).unwrap();
+        window.update_with_buffer(canvas.get_pixels(), args.width, args.height).unwrap();
     }
     let ppm = canvas.to_ppm();
-    fs::write("output.ppm", ppm).unwrap();
+    fs::write(args.output, ppm).unwrap();
 }
