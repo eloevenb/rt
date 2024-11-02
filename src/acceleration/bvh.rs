@@ -10,7 +10,6 @@ pub struct BVHNode {
     left: Option<Box<BVHNode>>,
     right: Option<Box<BVHNode>>,
     object_indices: Vec<usize>,
-    transform: Matrix,
     inverse_transform: Matrix,
 }
 
@@ -53,21 +52,20 @@ impl BVH {
             .collect();
 
         if root_groups.is_empty() {
-            bvh.root = Some(bvh.build_node(objects, &non_group_indices, bvh.depth, Matrix::identity(4,4)));
+            bvh.root = Some(bvh.build_node(objects, &non_group_indices, bvh.depth));
         } else {
-            bvh.root = Some(bvh.build_node(objects, &root_groups, bvh.depth, Matrix::identity(4,4)));
+            bvh.root = Some(bvh.build_node(objects, &root_groups, bvh.depth));
         }
 
         bvh
     }
 
-    fn build_node(&self, objects: &HashMap<usize, Box<dyn Object>>, object_indices: &[usize], depth: usize, parent_transform: Matrix) -> BVHNode {
+    fn build_node(&self, objects: &HashMap<usize, Box<dyn Object>>, object_indices: &[usize], depth: usize) -> BVHNode {
         if object_indices.len() == 1 {
             let idx = object_indices[0];
             let obj = &objects[&idx];
             
             if obj.is_group() {
-                let transform = parent_transform * obj.get_transform().inverse();
                 let children: Vec<usize> = obj.get_children();
                 
                 if children.is_empty() {
@@ -77,14 +75,13 @@ impl BVH {
                         right: None,
                         object_indices: vec![idx],
                         inverse_transform: obj.get_transform().inverse(),
-                        transform: obj.get_transform().clone(),
                     };
                 }
 
                 if children.len() >= 2 {
                     let (left_indices, right_indices) = self.split_objects(&children);
-                    let left_node = self.build_node(objects, &left_indices, depth - 1, transform);
-                    let right_node = self.build_node(objects, &right_indices, depth - 1, transform);
+                    let left_node = self.build_node(objects, &left_indices, depth - 1);
+                    let right_node = self.build_node(objects, &right_indices, depth - 1);
                     let bounds = left_node.bounds.merge(&right_node.bounds);
                     return BVHNode {
                         bounds,
@@ -92,17 +89,15 @@ impl BVH {
                         right: Some(Box::new(right_node)),
                         object_indices: vec![idx],
                         inverse_transform: obj.get_transform().inverse(),
-                        transform: obj.get_transform().clone(),
                     };
                 } else {
-                    let child_node = self.build_node(objects, &children, depth - 1, transform);
+                    let child_node = self.build_node(objects, &children, depth - 1);
                     return BVHNode {
                         bounds: self.bounds_cache[&idx].clone(),
                         left: Some(Box::new(child_node)),
                         right: None,
                         object_indices: vec![idx],
                         inverse_transform: obj.get_transform().inverse(),
-                        transform: obj.get_transform().clone(),
                     };
                 }
             } else {
@@ -112,7 +107,6 @@ impl BVH {
                     right: None,
                     object_indices: vec![idx],
                     inverse_transform: obj.get_transform().inverse(),
-                    transform: obj.get_transform().clone(),
                 };
             }
         }
@@ -123,15 +117,14 @@ impl BVH {
                 left: None,
                 right: None,
                 object_indices: object_indices.to_vec(),
-                inverse_transform: parent_transform,
-                transform: Matrix::identity(4,4),
+                inverse_transform: Matrix::identity(4,4),
             };
         }
 
         let (left_indices, right_indices) = self.split_objects(object_indices);
         
-        let left = Box::new(self.build_node(objects, &left_indices, depth - 1, parent_transform));
-        let right = Box::new(self.build_node(objects, &right_indices, depth - 1, parent_transform));
+        let left = Box::new(self.build_node(objects, &left_indices, depth - 1));
+        let right = Box::new(self.build_node(objects, &right_indices, depth - 1));
         
         let bounds = left.bounds.merge(&right.bounds);
 
@@ -140,8 +133,7 @@ impl BVH {
             left: Some(left),
             right: Some(right),
             object_indices: Vec::new(),
-            inverse_transform: parent_transform,
-            transform: Matrix::identity(4,4),
+            inverse_transform: Matrix::identity(4,4),
         }
     }
 

@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use crate::acceleration::bvh::BVH;
 use crate::color::Color;
 use crate::light::PointLight;
 use crate::objects::{Computations, Intersection, Object};
