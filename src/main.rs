@@ -15,15 +15,13 @@ use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
 use rt::objects::{cube::Cube, plane::Plane, group::Group};
 use rt::acceleration::bvh::BVH;
 use std::collections::HashMap;
-const WIDTH: usize = 600;
-const HEIGHT: usize = 400;
+const WIDTH: usize = 300;
+const HEIGHT: usize = 200;
 
 fn initialize_world(args: &Vec<String>) -> World {
     let mut world = World::new();
 
     let wall_width = 1.0 / 20.0;
-
-    let mirror_depth = wall_width / 10.0;
     
     let mut walls_material = Material::plank(0.2, 0.8, Color::new(0.49,0.36,0.24), Color::new(0.64, 0.454, 0.286), Color::new(0.39,0.26,0.18), 0.2, 11234);
     walls_material.ambient = 0.3;
@@ -90,6 +88,7 @@ fn initialize_world(args: &Vec<String>) -> World {
     ceiling.casts_shadow = false;
     world.add_object(Box::new(ceiling));
     
+    /*
     let mut mirror = Cube::new(world.next_id);
     mirror.set_transform(
         &(Matrix::translation(0.0, 0.75, 1.0 - mirror_depth - wall_width)
@@ -103,7 +102,7 @@ fn initialize_world(args: &Vec<String>) -> World {
     mirror.material.shininess = 400.0;
     mirror.material.reflective = 0.9;
     mirror.casts_shadow = false;
-    world.add_object(Box::new(mirror));
+    world.add_object(Box::new(mirror));*/
         
     let mut room = Group::new(world.next_id);
     for i in walls_group_index..world.next_id{
@@ -139,6 +138,13 @@ fn initialize_world(args: &Vec<String>) -> World {
         }
         let default_group_index = parser.default_group.get_index();
         parser.default_group.set_transform(&(Matrix::translation(0.0, 0.0, 1.0) * Matrix::rotation_y(4.0 * PI / 6.0) * Matrix::scaling(0.1, 0.1, 0.1)));
+        parser.default_group.material.color = Color::new(0.4, 0.4, 0.4);
+        parser.default_group.material.transparency = 0.0;
+        parser.default_group.material.reflective = 0.5;
+        parser.default_group.material.ambient = 0.2;
+        parser.default_group.material.diffuse = 0.3;
+        parser.default_group.material.specular = 0.4;
+        parser.default_group.material.shininess = 1000.0;
 
         world.group_children.insert(default_group_index, parser.indices.clone());
         world.add_object_with_index(Box::new(parser.default_group), default_group_index);
@@ -151,7 +157,7 @@ fn initialize_world(args: &Vec<String>) -> World {
                     filtered_objects.insert(*idx, obj.clone_box());
                 }
             }
-            let bvh = BVH::new(&mut filtered_objects, 8);
+            let bvh = BVH::new(&mut filtered_objects, 7);
             let group = world.objects.get_mut(&group_idx).unwrap();
             group.set_bvh(bvh);
         }

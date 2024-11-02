@@ -135,7 +135,8 @@ impl PartialEq for Material {
 		self.ambient == other.ambient &&
 		self.diffuse == other.diffuse &&
 		self.specular == other.specular &&
-		self.shininess == other.shininess
+		self.shininess == other.shininess && 
+		self.reflective == other.reflective
 	}
 }
 
