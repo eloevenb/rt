@@ -145,7 +145,8 @@ impl Object for Group {
 		if let Some(bvh) = &self.bvh {
 			intersections = bvh.intersect(local_ray, object_hashmap);
 		} else {
-			if self.get_bounds(object_hashmap).intersects(local_ray) {
+			let bounds = self.get_bounds(object_hashmap);
+			if bounds.intersects(local_ray) {
 				for &object_index in &self.object_indices {
 					if let Some(object) = object_hashmap.get(&object_index) {
 						intersections.extend(object.intersect(local_ray, object_hashmap));
@@ -153,7 +154,12 @@ impl Object for Group {
 				}
 			}
 		}
+		intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
 		intersections
+	}
+
+	fn get_children(&self) -> Vec<usize> {
+		self.object_indices.clone()
 	}
 }
 

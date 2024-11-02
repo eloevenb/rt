@@ -72,6 +72,7 @@ impl World {
 				intersections.extend(object.intersect(ray, &self.objects));
 			}
 		}
+		intersections.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
 		intersections
 	}
 
