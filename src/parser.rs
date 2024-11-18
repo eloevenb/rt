@@ -204,11 +204,13 @@ impl Parser {
 						eprintln!("Failed to parse MTL file: {}", e);
 					}
 				} else if tokens[0] == "usemtl" && tokens.len() > 1 {
-					let material = parser.create_material_from_mtl(&parser.materials[&tokens[1].to_string()]);
-					if !parser.groups.is_empty() {
-						if let Some(last_group) = parser.groups.get_mut(parser.last_group_index) {
-							last_group.set_material(material);
-							last_group.set_inherit_material(false);
+					if let Some(mtl_material) = parser.materials.get(&tokens[1].to_string()) {
+						let material = parser.create_material_from_mtl(&mtl_material);
+						if !parser.groups.is_empty() {
+							if let Some(last_group) = parser.groups.get_mut(parser.last_group_index) {
+								last_group.set_material(material);
+								last_group.set_inherit_material(false);
+							}
 						}
 					}
 					parser.current_material = Some(tokens[1].to_string());

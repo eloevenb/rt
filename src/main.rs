@@ -17,12 +17,13 @@ use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::fs;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 fn initialize_world(args: &CliArgs) -> World {
     let mut world = World::new();
 
     let wall_width = 1.0 / 20.0;
-
+    let mirror_depth = 1.0 / 20.0;
     let mut walls_material = Material::plank(
         0.2,
         0.8,
@@ -108,7 +109,6 @@ fn initialize_world(args: &CliArgs) -> World {
     ceiling.casts_shadow = false;
     world.add_object(Box::new(ceiling));
 
-    /*
     let mut mirror = Cube::new(world.next_id);
     mirror.set_transform(
         &(Matrix::translation(0.0, 0.75, 1.0 - mirror_depth - wall_width)
@@ -122,7 +122,7 @@ fn initialize_world(args: &CliArgs) -> World {
     mirror.material.shininess = 400.0;
     mirror.material.reflective = 0.9;
     mirror.casts_shadow = false;
-    world.add_object(Box::new(mirror));*/
+    world.add_object(Box::new(mirror));
 
     let mut room = Group::new(world.next_id);
     for i in walls_group_index..world.next_id {
@@ -156,9 +156,8 @@ fn initialize_world(args: &CliArgs) -> World {
         }
         let default_group_index = parser.default_group.get_index();
         parser.default_group.set_transform(
-            &(Matrix::translation(0.0, 0.0, 1.0)
-                * Matrix::rotation_y(4.0 * PI / 6.0)
-                * Matrix::scaling(0.5, 0.5, 0.5)),
+            &(Matrix::translation(0.0, 0.0, 0.2)
+                * Matrix::scaling(0.3, 0.3, 0.3)),
         );
         parser.default_group.material.color = Color::new(0.4, 0.4, 0.4);
         parser.default_group.material.transparency = 0.0;
@@ -195,19 +194,21 @@ fn initialize_world(args: &CliArgs) -> World {
 
 // REFACTORING TO DO FOR BVH : GROUPS SHOULD NOT IMPLEMENT OBJECT, AND SHOULD BE STORED IN A DIFFERENT ARRAY
 
-fn render_threads(num_threads: usize, camera: Arc<Camera>, world: Arc<World>) -> Canvas {
+fn render_threads(num_threads: usize, camera: Arc<Camera>, world: Arc<World>, canvas: Arc<Mutex<Canvas>>) -> Vec<std::thread::JoinHandle<()>> {
     let computed_pixels: Arc<Mutex<Vec<(usize, usize)>>> = Arc::new(Mutex::new(
         (0..camera.hsize * camera.vsize)
             .map(|i| (i % camera.hsize, i / camera.hsize))
             .collect(),
     ));
     let mut handles = vec![];
+
     for _ in 0..num_threads {
         let computed_pixels = Arc::clone(&computed_pixels);
         let camera = Arc::clone(&camera);
         let world = Arc::clone(&world);
+        let canvas = Arc::clone(&canvas);
+
         let thread_handle = std::thread::spawn(move || {
-            let mut pixels = vec![];
             loop {
                 let xy = computed_pixels.lock().unwrap().pop();
                 if xy.is_none() {
@@ -216,20 +217,17 @@ fn render_threads(num_threads: usize, camera: Arc<Camera>, world: Arc<World>) ->
                 let (x, y) = xy.unwrap();
                 let ray = camera.ray_for_pixel(x, y);
                 let color = world.color_at(&ray, camera.max_reflections);
-                pixels.push((x, y, color));
+
+                // Lock the canvas to write the pixel
+                {
+                    let mut canvas = canvas.lock().unwrap();
+                    canvas.write_pixel(x, y, color.to_u32());
+                }
             }
-            pixels
         });
         handles.push(thread_handle);
     }
-    let mut canvas = Canvas::new(camera.hsize, camera.vsize);
-    for handle in handles {
-        let thread_pixels = handle.join().unwrap();
-        for (x, y, color) in thread_pixels {
-            canvas.write_pixel(x, y, color.to_u32());
-        }
-    }
-    canvas
+    handles
 }
 
 fn main() {
@@ -246,11 +244,6 @@ fn main() {
         ),
         2,
     );
-    let canvas = if args.multi_threading {
-        render_threads(args.threads.unwrap(), Arc::new(camera), Arc::new(world))
-    } else {
-        camera.render(&world)
-    };
     let mut window = Window::new(
         "Ray Tracer",
         args.width,
@@ -261,11 +254,31 @@ fn main() {
         panic!("{}", e);
     });
 
-    while window.is_open() && !window.is_key_down(Key::Escape) {
-        window
-            .update_with_buffer(canvas.get_pixels(), args.width, args.height)
-            .unwrap();
+    let canvas = Arc::new(Mutex::new(Canvas::new(camera.hsize, camera.vsize)));
+
+    let mut handles = vec![];
+    if args.multi_threading {
+        handles = render_threads(args.threads.unwrap(), Arc::new(camera), Arc::new(world), Arc::clone(&canvas));
+    } else {
+        let single_thread_canvas = camera.render(&world);
+        let mut canvas_lock = canvas.lock().unwrap();
+        *canvas_lock = single_thread_canvas;
     }
-    let ppm = canvas.to_ppm();
+
+    let mut last_update = Instant::now();
+    let update_interval = Duration::new(5, 0);
+    while window.is_open() && !window.is_key_down(Key::Escape) {
+        if last_update.elapsed() >= update_interval {
+            let canvas_lock = canvas.lock().unwrap();
+            window.update_with_buffer(canvas_lock.get_pixels(), args.width, args.height).unwrap();
+            last_update = Instant::now();
+        }
+    }
+    for handle in handles {
+        handle.join().unwrap();
+    }
+
+    let final_canvas = Arc::try_unwrap(canvas).unwrap().into_inner().unwrap();
+    let ppm = final_canvas.to_ppm();
     fs::write(args.output, ppm).unwrap();
 }
