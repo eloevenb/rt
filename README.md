@@ -10,9 +10,9 @@
 - [x] Refraction / Transparency
 - [x] Groups
 - [x] Triangles
-- [ ] OBJ Import
+- [x] OBJ Import
 - [ ] Triangle Mesh
-- [ ] BVH (bounding volume hierarchy)
+- [x] BVH (bounding volume hierarchy)
 - [ ] Constructive Solid Geometry
 - [ ] Multithreading / GPU computing
 - [ ] Scene preview / editor ? 
