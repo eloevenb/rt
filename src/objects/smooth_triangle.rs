@@ -34,6 +34,9 @@ impl SmoothTriangle {
     }
 }
 
+unsafe impl Send for SmoothTriangle {}
+unsafe impl Sync for SmoothTriangle {}
+
 impl Clone for SmoothTriangle {
 	fn clone(&self) -> Self {
 		Self { index: self.index, p1: self.p1.clone(), p2: self.p2.clone(), p3: self.p3.clone(), n1: self.n1.clone(), n2: self.n2.clone(), n3: self.n3.clone(), e1: self.e1.clone(), e2: self.e2.clone(), material: self.material.clone(), transform: self.transform.clone(), parent: self.parent, inherit_material: self.inherit_material, casts_shadow: self.casts_shadow, bounds: self.bounds.clone() }

@@ -8,7 +8,7 @@ use std::fs::read_to_string;
 use std::collections::HashMap;
 use crate::material::Material;
 use crate::color::Color;
-use crate::patterns::solid::SolidPattern;
+
 #[derive(Debug, Clone)]
 pub struct MtlMaterial {
 	pub name: String,
@@ -204,11 +204,13 @@ impl Parser {
 						eprintln!("Failed to parse MTL file: {}", e);
 					}
 				} else if tokens[0] == "usemtl" && tokens.len() > 1 {
-					let material = parser.create_material_from_mtl(&parser.materials[&tokens[1].to_string()]);
-					if !parser.groups.is_empty() {
-						if let Some(last_group) = parser.groups.get_mut(parser.last_group_index) {
-							last_group.set_material(material);
-							last_group.set_inherit_material(false);
+					if let Some(mtl_material) = parser.materials.get(&tokens[1].to_string()) {
+						let material = parser.create_material_from_mtl(&mtl_material);
+						if !parser.groups.is_empty() {
+							if let Some(last_group) = parser.groups.get_mut(parser.last_group_index) {
+								last_group.set_material(material);
+								last_group.set_inherit_material(false);
+							}
 						}
 					}
 					parser.current_material = Some(tokens[1].to_string());
@@ -262,7 +264,7 @@ impl Parser {
 					});
 				},
 				"Ka" if tokens.len() > 3 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.ambient = (
 						tokens[1].parse().unwrap_or(0.1),
 						tokens[2].parse().unwrap_or(0.1),
@@ -270,7 +272,7 @@ impl Parser {
 					);
 				},
 				"Kd" if tokens.len() > 3 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.diffuse = (
 						tokens[1].parse().unwrap_or(0.9),
 						tokens[2].parse().unwrap_or(0.9),
@@ -278,7 +280,7 @@ impl Parser {
 					);
 				},
 				"Ks" if tokens.len() > 3 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.specular = (
 						tokens[1].parse().unwrap_or(0.9),
 						tokens[2].parse().unwrap_or(0.9),
@@ -286,19 +288,19 @@ impl Parser {
 					);
 				},
 				"Ns" if tokens.len() > 1 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.shininess = tokens[1].parse().unwrap_or(200.0);
 				},
 				"d" if tokens.len() > 1 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.transparency = 1.0 - tokens[1].parse().unwrap_or(1.0);
 				},
 				"Ni" if tokens.len() > 1 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.refractive_index = tokens[1].parse().unwrap_or(1.0);
 				},
 				"Ke" if tokens.len() > 3 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					mat.emission = (
 						tokens[1].parse().unwrap_or(0.0),
 						tokens[2].parse().unwrap_or(0.0),
@@ -306,7 +308,7 @@ impl Parser {
 					);
 				},
 				"illum" if tokens.len() > 1 && current_material.is_some() => {
-					let mut mat = current_material.as_mut().unwrap();
+					let mat = current_material.as_mut().unwrap();
 					if tokens[1] == "3" {
 						mat.reflective = 0.9;
 					} else if tokens[1] == "2" {

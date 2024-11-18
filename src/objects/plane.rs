@@ -17,6 +17,9 @@ pub struct Plane {
 	parent: Option<usize>
 }
 
+unsafe impl Send for Plane {}
+unsafe impl Sync for Plane {}
+
 impl Plane {
 	pub fn new(index: usize) -> Self {
 		Self { transform: Matrix::identity(4, 4), material: Material::new(), casts_shadow: true, inherit_material: false, bounds: None, index, parent: None }

@@ -20,6 +20,9 @@ pub struct Cylinder {
 	parent: Option<usize>,
 }
 
+unsafe impl Send for Cylinder {}
+unsafe impl Sync for Cylinder {}
+
 impl Cylinder {
 	pub fn new(index: usize) -> Cylinder {
 		Cylinder { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, inherit_material: false, minimum: None, maximum: None, closed: false, bounds: None, index, parent: None }

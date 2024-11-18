@@ -21,6 +21,9 @@ pub struct Cone {
 	index: usize,
 }
 
+unsafe impl Send for Cone {}
+unsafe impl Sync for Cone {}
+
 impl Cone {
 	pub fn new(index: usize) -> Cone {
 		Cone { material: Material::new(), transform: Matrix::identity(4, 4), casts_shadow: true, minimum: None, maximum: None, closed: false, inherit_material: false, bounds: None, parent: None, index }

@@ -13,6 +13,7 @@ pub mod camera;
 pub mod groups;
 pub mod parser;
 pub mod acceleration;
+pub mod config;
 
 fn approx_eq(a: f64, b: f64) -> bool {
 	(a - b).abs() < 1e-4

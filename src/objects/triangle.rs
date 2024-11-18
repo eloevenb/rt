@@ -38,6 +38,9 @@ impl Clone for Triangle {
 	}
 }
 
+unsafe impl Send for Triangle {}
+unsafe impl Sync for Triangle {}
+
 impl Object for Triangle {
 	fn get_children(&self) -> Vec<usize> {
 		vec![]

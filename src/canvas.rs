@@ -1,9 +1,20 @@
 use crate::color::Color;
 
+#[derive(Debug)]
 pub struct Canvas {
 	pixels: Vec<u32>,
 	width: usize,
 	height: usize
+}
+
+impl Clone for Canvas {
+	fn clone(&self) -> Self {
+		Canvas {
+			pixels: self.pixels.clone(),
+			width: self.width,
+			height: self.height
+		}
+	}
 }
 
 impl Canvas {
