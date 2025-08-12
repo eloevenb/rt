@@ -49,8 +49,7 @@ impl Material {
 		let effective_color: Color;
 		if let Some(pattern) = &self.pattern {
 			// Transform world position to object space for pattern evaluation
-			let object_point = object.world_to_object(position);
-			effective_color = pattern.pattern_at(&object_point) * light.intensity;
+			effective_color = pattern.pattern_at_object(&*object, position) * light.intensity;
 		} else {
 			effective_color = self.color * light.intensity;
 		}

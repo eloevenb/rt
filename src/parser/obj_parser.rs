@@ -30,7 +30,7 @@ struct GroupContext {
 	material: Option<Material>,
 }
 
-pub struct Parser {
+pub struct ObjParser {
 	pub vertices: Vec<Tuple>,
 	pub objects: Vec<Box<dyn Object>>, // Direct object storage instead of separate triangles/groups
 	pub normals: Vec<Tuple>,
@@ -39,7 +39,7 @@ pub struct Parser {
 	current_group_context: GroupContext, // Track current transformation context
 }
 
-impl Parser {
+impl ObjParser {
 	fn parse_face_vertex(token: &str) -> (usize, Option<usize>, Option<usize>) {
 		let parts: Vec<&str> = token.split('/').collect();
 		match parts.len() {
@@ -314,14 +314,14 @@ mod tests {
 
 	#[test]
 	fn test_parse_gibberish() {
-		let parser = Parser::parse("src/parser_tests/gibberish.obj");
+		let parser = ObjParser::parse("src/parser_tests/gibberish.obj");
 		assert_eq!(parser.vertices.len(), 0);
 		assert_eq!(parser.objects.len(), 0);
 	}
 
 	#[test]
 	fn test_parse_vertex() { 
-		let parser = Parser::parse("src/parser_tests/vertices.obj");
+		let parser = ObjParser::parse("src/parser_tests/vertices.obj");
 		assert_eq!(parser.vertices.len(), 4);
 		assert_eq!(parser.objects.len(), 0);
 		assert_eq!(parser.vertices[0], Tuple::new_point(-1.0, 1.0, 0.0));
@@ -332,7 +332,7 @@ mod tests {
 
 	#[test]
 	fn test_parse_triangles() {
-		let parser = Parser::parse("src/parser_tests/triangles.obj");
+		let parser = ObjParser::parse("src/parser_tests/triangles.obj");
 		assert_eq!(parser.vertices.len(), 4);
 		assert_eq!(parser.objects.len(), 2);
 		// Objects are now stored as trait objects, so we can't easily test specific triangle properties
@@ -341,7 +341,7 @@ mod tests {
 
 	#[test]
 	fn test_parse_polygon() {
-		let parser = Parser::parse("src/parser_tests/polygon.obj");
+		let parser = ObjParser::parse("src/parser_tests/polygon.obj");
 		assert_eq!(parser.vertices.len(), 5);
 		assert_eq!(parser.objects.len(), 3);
 		// Fan triangulation should create 3 triangles from 5 vertices
@@ -349,7 +349,7 @@ mod tests {
 
 	#[test]
 	fn test_parse_group() {
-		let parser = Parser::parse("src/parser_tests/group.obj");
+		let parser = ObjParser::parse("src/parser_tests/group.obj");
 		assert_eq!(parser.vertices.len(), 4);
 		assert_eq!(parser.objects.len(), 2);
 		// Groups no longer exist as separate objects - triangles are created directly with transformations
@@ -357,7 +357,7 @@ mod tests {
 
 	#[test]
 	fn test_parse_normals() {
-		let parser = Parser::parse("src/parser_tests/normals.obj");
+		let parser = ObjParser::parse("src/parser_tests/normals.obj");
 		assert_eq!(parser.normals.len(), 3);
 		assert_eq!(parser.normals[0], Tuple::new_vector(0.0, 0.0, 1.0));
 		assert_eq!(parser.normals[1], Tuple::new_vector(0.707, 0.0, -0.707));
@@ -366,7 +366,7 @@ mod tests {
 
 	#[test]
 	fn test_parse_face_with_normals() {
-		let parser = Parser::parse("src/parser_tests/face_with_normals.obj");
+		let parser = ObjParser::parse("src/parser_tests/face_with_normals.obj");
 		// Verify that smooth triangles are created - exact testing is harder with trait objects
 		assert!(parser.objects.len() > 0);
 	}

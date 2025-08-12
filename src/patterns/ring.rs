@@ -32,12 +32,11 @@ impl Pattern for RingPattern {
 	}
 
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		let local_point = self.transform.inverse() * point.clone();
-		let distance = (local_point.x().powi(2) + local_point.z().powi(2)).sqrt();
+		let distance = (point.x().powi(2) + point.z().powi(2)).sqrt();
 		if distance.floor() as i32 % 2 == 0 {
-			self.a.pattern_at(&local_point)
+			self.a.pattern_at(&point)
 		} else {
-			self.b.pattern_at(&local_point)
+			self.b.pattern_at(&point)
 		}
 	}
 

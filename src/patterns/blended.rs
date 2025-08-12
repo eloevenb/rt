@@ -31,8 +31,7 @@ impl Pattern for BlendedPattern {
 		Box::new(self.clone())
 	}
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		let local_point = self.transform.inverse() * point.clone();
-		(self.a.pattern_at(&local_point) + self.b.pattern_at(&local_point)) * 0.5
+		(self.a.pattern_at(&point) + self.b.pattern_at(&point)) * 0.5
 	}
 
 	fn get_transform(&self) -> &Matrix {

@@ -32,9 +32,8 @@ impl Pattern for RadialGradientPattern {
 	}
 
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		let local_point = self.transform.inverse() * point.clone();
-		let fraction = (local_point.z().powi(2) + local_point.x().powi(2)).sqrt() / 2.0;
-		self.a.pattern_at(&local_point) + (self.b.pattern_at(&local_point) - self.a.pattern_at(&local_point)) * fraction
+		let fraction = (point.z().powi(2) + point.x().powi(2)).sqrt() / 2.0;
+		self.a.pattern_at(&point) + (self.b.pattern_at(&point) - self.a.pattern_at(&point)) * fraction
 	}
 
 	fn get_transform(&self) -> &Matrix {

@@ -40,11 +40,10 @@ impl Pattern for StripePattern {
     }
 
     fn pattern_at(&self, point: &Tuple) -> Color {
-        let local_point = self.transform.inverse() * point.clone();
-        if local_point.x().floor() as i32 % 2 == 0 {
-            self.a.pattern_at(&local_point)
+        if point.x().floor() as i32 % 2 == 0 {
+            self.a.pattern_at(&point)
         } else {
-            self.b.pattern_at(&local_point)
+            self.b.pattern_at(&point)
         }
     }
 

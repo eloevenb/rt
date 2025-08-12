@@ -34,18 +34,18 @@ impl Pattern for PerlinNoisePattern {
 	}
 
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		let mut local_point = self.transform.inverse() * point.clone();
+		let mut noisy_point = point.clone();
 		
-		let noise_value_x = self.noise.get([local_point.x(), local_point.y(), local_point.z()]);
-		let noise_value_y = self.noise.get([local_point.y(), local_point.z(), local_point.x()]);
-		let noise_value_z = self.noise.get([local_point.z(), local_point.x(), local_point.y()]);
+		let noise_value_x = self.noise.get([noisy_point.x(), noisy_point.y(), noisy_point.z()]);
+		let noise_value_y = self.noise.get([noisy_point.y(), noisy_point.z(), noisy_point.x()]);
+		let noise_value_z = self.noise.get([noisy_point.z(), noisy_point.x(), noisy_point.y()]);
 		let jitter_amount = 0.5 * self.frequency;
 
-		local_point.coordinates[0] += noise_value_x * jitter_amount;
-		local_point.coordinates[1] += noise_value_y * jitter_amount;
-		local_point.coordinates[2] += noise_value_z * jitter_amount;
+		noisy_point.coordinates[0] += noise_value_x * jitter_amount;
+		noisy_point.coordinates[1] += noise_value_y * jitter_amount;
+		noisy_point.coordinates[2] += noise_value_z * jitter_amount;
 		
-		self.pattern.pattern_at(&local_point)
+		self.pattern.pattern_at(&noisy_point)
 	}
 
 	fn get_transform(&self) -> &Matrix {

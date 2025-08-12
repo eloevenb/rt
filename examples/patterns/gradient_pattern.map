@@ -1,0 +1,57 @@
+# Pattern Test Scene
+camera {
+  width = 1280
+  height = 720
+  field_of_view = 1.0
+  from = "(0, 2, -5)"
+  to = "(0, 1, 0)"
+  up = "(0, 1, 0)"
+}
+
+materials {
+  floor_material {
+    pattern = {
+      type = "checker"
+      a = "(1.0, 1.0, 1.0)"
+      b = "(0.0, 0.0, 0.0)"
+      scale = "(0.5, 0.5, 0.5)"
+    }
+    ambient = 0.2
+    diffuse = 0.8
+    specular = 0.1
+  }
+
+  test_material {
+    pattern = {
+      type = "gradient"
+      a = "(0.9, 0.4, 0.2)"
+      b = "(0.2, 0.8, 0.7)"
+	  translate = "(-1, 0, 0)"
+	  scale = "(2.0, 2.0, 2.0)"
+    }
+    ambient = 0.1
+    diffuse = 0.7
+    specular = 0.5
+    shininess = 150
+  }
+}
+
+lights {
+  light {
+    position = "(-5, 5, -5)"
+    intensity = "(1.0, 1.0, 1.0)"
+  }
+}
+
+objects {
+  # Floor with checker pattern
+  plane {
+    material = "floor_material"
+  }
+
+  # Sphere with stripe pattern
+  sphere {
+    material = "test_material"
+    translate = "(0, 1, 0)"
+  }
+}

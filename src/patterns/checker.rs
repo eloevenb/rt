@@ -39,11 +39,10 @@ impl Pattern for CheckerPattern {
 	}
 
 	fn pattern_at(&self, point: &Tuple) -> Color {
-		let local_point = self.transform.inverse() * point.clone();
-		if (local_point.x().floor() + local_point.y().floor() + local_point.z().floor()) % 2.0 == 0.0 {
-			self.a.pattern_at(&local_point)
+		if (point.x().floor() + point.y().floor() + point.z().floor()) % 2.0 == 0.0 {
+			self.a.pattern_at(&point)
 		} else {
-			self.b.pattern_at(&local_point)
+			self.b.pattern_at(&point)
 		}
 	}
 }

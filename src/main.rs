@@ -5,7 +5,7 @@ use rt::canvas::Canvas;
 use rt::color::Color;
 use rt::config::CliArgs;
 use rt::light::PointLight;
-use rt::map_parser::MapParser;
+use rt::parser::map_parser::MapParser;
 use rt::matrix::Matrix;
 use rt::objects::Object;
 use rt::objects::plane::Plane;
@@ -40,12 +40,10 @@ impl eframe::App for RayTracerApp {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Ray Tracer");
             
-            // Create texture from canvas if not already created
             if self.texture.is_none() {
                 let canvas_lock = self.canvas.lock().unwrap();
                 let pixels = canvas_lock.get_pixels();
                 
-                // Convert u32 pixels to ColorImage
                 let mut color_image = egui::ColorImage::new(
                     [self.camera_width, self.camera_height],
                     egui::Color32::BLACK,
@@ -66,12 +64,10 @@ impl eframe::App for RayTracerApp {
                 ));
             }
             
-            // Display the image
             if let Some(texture) = &self.texture {
                 let available_size = ui.available_size();
                 let image_size = texture.size_vec2();
                 
-                // Calculate scaling to fit the available space while maintaining aspect ratio
                 let scale_x = available_size.x / image_size.x;
                 let scale_y = available_size.y / image_size.y;
                 let scale = scale_x.min(scale_y);
@@ -117,9 +113,7 @@ fn initialize_world(_args: &CliArgs) -> World {
     world
 }
 
-// REFACTORING TO DO FOR BVH : GROUPS SHOULD NOT IMPLEMENT OBJECT, AND SHOULD BE STORED IN A DIFFERENT ARRAY
 
-// Master-worker multi-threading implementation
 fn render_threaded(
     world: Arc<World>,
     camera: Arc<Camera>,

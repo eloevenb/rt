@@ -21,30 +21,17 @@ materials {
     specular = 0.1
   }
 
-  stripe_material {
+  test_material {
     pattern = {
       type = "stripe"
-      a = "(1.0, 0.2, 0.2)"
-      b = "(0.2, 1.0, 0.2)"
+      a = "(0.9, 0.4, 0.2)"
+      b = "(0.2, 0.8, 0.7)"
       scale = "(0.2, 0.2, 0.2)"
-      rotate_y = 1.5708
     }
     ambient = 0.1
     diffuse = 0.7
     specular = 0.5
     shininess = 150
-  }
-
-  gradient_material {
-    pattern = {
-      type = "gradient"
-      a = "(0.2, 0.2, 1.0)"
-      b = "(1.0, 1.0, 1.0)"
-    }
-    ambient = 0.1
-    diffuse = 0.8
-    specular = 0.3
-    shininess = 100
   }
 }
 
@@ -63,13 +50,7 @@ objects {
 
   # Sphere with stripe pattern
   sphere {
-    material = "stripe_material"
-    translate = "(-1.5, 1, 0)"
-  }
-
-  # Sphere with gradient pattern
-  sphere {
-    material = "gradient_material"
-    translate = "(1.5, 1, 0)"
+    material = "test_material"
+    translate = "(0, 1, 0)"
   }
 }

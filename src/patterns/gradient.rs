@@ -36,10 +36,9 @@ impl Pattern for GradientPattern {
 	}
 
     fn pattern_at(&self, point: &Tuple) -> Color {
-        let local_point = self.transform.inverse() * point.clone();
-        let distance = self.b.pattern_at(&local_point) - self.a.pattern_at(&local_point);
-        let fraction = local_point.x() - local_point.x().floor();
-        self.a.pattern_at(&local_point) + distance * fraction
+        let distance = self.b.pattern_at(&point) - self.a.pattern_at(&point);
+        let fraction = point.x() - point.x().floor();
+        self.a.pattern_at(&point) + distance * fraction
     }
 
 	fn set_transform(&mut self, transform: Matrix) {
