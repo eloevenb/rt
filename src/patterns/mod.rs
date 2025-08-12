@@ -13,12 +13,12 @@ pub mod perlin_noise;
 pub mod test_pattern;
 pub mod outline;
 use std::fmt::Debug;
-use std::collections::HashMap;
-pub trait Pattern: Debug {
+
+pub trait Pattern: Debug + Send + Sync {
 	fn clone_box(&self) -> Box<dyn Pattern>;
 	fn pattern_at(&self, point: &Tuple) -> Color;
-    fn pattern_at_object(&self, object_index: usize, point: &Tuple, objects: &HashMap<usize, Box<dyn Object>>) -> Color {
-		let local_point = objects[&object_index].world_to_object(point, objects);
+    fn pattern_at_object(&self, object: Box<dyn Object>, point: &Tuple) -> Color {
+		let local_point = object.world_to_object(point);
 		let pattern_point = self.get_transform().inverse() * local_point;
 		self.pattern_at(&pattern_point)
 	}

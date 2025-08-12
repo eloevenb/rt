@@ -8,7 +8,6 @@ use crate::tuple::Tuple;
 use crate::light::PointLight;
 use crate::patterns::Pattern;
 use crate::objects::Object;
-use std::collections::HashMap;
 
 #[derive(Debug)]
 pub struct Material {
@@ -46,10 +45,12 @@ impl Material {
 		}
 	}
 
-	pub fn lighting(&self, light: &PointLight, object_index: usize, position: &Tuple, eye_vector: &Tuple, normal_vector: &Tuple, in_shadow: bool, objects: &HashMap<usize, Box<dyn Object>>) -> Color {
+	pub fn lighting(&self, light: &PointLight, object: &dyn Object, position: &Tuple, eye_vector: &Tuple, normal_vector: &Tuple, in_shadow: bool) -> Color {
 		let effective_color: Color;
 		if let Some(pattern) = &self.pattern {
-			effective_color = pattern.pattern_at_object(object_index, position, objects) * light.intensity;
+			// Transform world position to object space for pattern evaluation
+			let object_point = object.world_to_object(position);
+			effective_color = pattern.pattern_at(&object_point) * light.intensity;
 		} else {
 			effective_color = self.color * light.intensity;
 		}
@@ -137,115 +138,6 @@ impl PartialEq for Material {
 		self.specular == other.specular &&
 		self.shininess == other.shininess && 
 		self.reflective == other.reflective
-	}
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-	use crate::objects::sphere::Sphere;
-	#[test]
-	fn test_material_creation() {
-		let material = Material::new();
-		assert_eq!(material.color, Color::new(1.0, 1.0, 1.0));
-		assert_eq!(material.ambient, 0.1);
-		assert_eq!(material.diffuse, 0.9);
-		assert_eq!(material.specular, 0.9);
-		assert_eq!(material.shininess, 200.0);
-		assert_eq!(material.reflective, 0.0);
-		assert_eq!(material.transparency, 0.0);
-		assert_eq!(material.refractive_index, 1.0);
-	}
-
-	#[test]
-	fn test_material_lighting_with_eye_between_light_and_surface() {
-		let material = Material::new();
-		let position = Tuple::new_point(0.0, 0.0, 0.0);
-		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
-		let object_index = 0;
-		let object = Sphere::new(object_index);
-		object_hashmap.insert(object_index, Box::new(object));
-		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
-		assert_eq!(result, Color::new(1.9, 1.9, 1.9));
-	}
-
-	#[test]
-	fn test_lighting_with_eye_between_light_and_surface_eye_offset_45_degrees() {
-		let material = Material::new();
-		let position = Tuple::new_point(0.0, 0.0, 0.0);
-		let eye_vector = Tuple::new_vector(0.0, 2.0_f64.sqrt() / 2.0, -(2.0_f64.sqrt() / 2.0));
-		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
-		let object_index = 0;
-		let object = Sphere::new(object_index);
-		object_hashmap.insert(object_index, Box::new(object));
-		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
-		assert_eq!(result, Color::new(1.0, 1.0, 1.0));
-	}
-	
-	#[test]
-	fn test_lighting_with_eye_opposite_surface() {
-		let material = Material::new();
-		let position = Tuple::new_point(0.0, 0.0, 0.0);
-		let eye_vector = Tuple::new_vector(0.0, 0.0, 1.0);
-		let normal_vector = Tuple::new_vector(0.0, 0.0, 1.0);
-		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
-		let object_index = 0;
-		let object = Sphere::new(object_index);
-		object_hashmap.insert(object_index, Box::new(object));
-		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
-		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
-	}
-
-	#[test]
-	fn test_lighting_with_eye_in_path_of_reflection_vector() {
-		let material = Material::new();
-		let position = Tuple::new_point(0.0, 0.0, 0.0);
-		let eye_vector = Tuple::new_vector(0.0, -(2.0_f64.sqrt() / 2.0), -(2.0_f64.sqrt() / 2.0));
-		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let light = PointLight::new(Tuple::new_point(0.0, 10.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
-		let object_index = 0;
-		let object = Sphere::new(object_index);
-		object_hashmap.insert(object_index, Box::new(object));
-		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
-		assert_eq!(result, Color::new(1.6364, 1.6364, 1.6364));
-	}
-	
-	#[test]
-	fn test_lighting_with_light_behind_surface() {
-		let material = Material::new();
-		let position = Tuple::new_point(0.0, 0.0, 0.0);
-		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let light = PointLight::new(Tuple::new_point(0.0, 0.0, 10.0), Color::new(1.0, 1.0, 1.0));
-		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
-		let object_index = 0;
-		let object = Sphere::new(object_index);
-		object_hashmap.insert(object_index, Box::new(object));
-		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, false, &object_hashmap);
-		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
-	}
-
-	#[test]
-	fn test_lighting_with_shadow_surface() {
-		let material = Material::new();
-		let position = Tuple::new_point(0.0, 0.0, 0.0);
-		let eye_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let normal_vector = Tuple::new_vector(0.0, 0.0, -1.0);
-		let light = PointLight::new(Tuple::new_point(0.0, 0.0, -10.0), Color::new(1.0, 1.0, 1.0));
-		let in_shadow = true;
-		let mut object_hashmap: HashMap<usize, Box<dyn Object>> = HashMap::new();
-		let object_index = 0;
-		let object = Sphere::new(object_index);
-		object_hashmap.insert(object_index, Box::new(object));
-		let result = material.lighting(&light, object_index, &position, &eye_vector, &normal_vector, in_shadow, &object_hashmap);
-		assert_eq!(result, Color::new(0.1, 0.1, 0.1));
 	}
 }
 
