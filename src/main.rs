@@ -5,7 +5,6 @@ use rt::canvas::Canvas;
 use rt::color::Color;
 use rt::config::CliArgs;
 use rt::light::PointLight;
-use rt::parser::map_parser::MapParser;
 use rt::matrix::Matrix;
 use rt::objects::Object;
 use rt::objects::plane::Plane;
@@ -233,11 +232,11 @@ fn main() {
     
     // Load scene from map file if provided, otherwise use default scene
     let (world, camera) = if let Some(map_path) = &args.map_path {
-        match load_scene_from_map(map_path, &args) {
-            Ok((w, c)) => (w, c),
-            Err(e) => {
-                eprintln!("Error loading map file: {}", e);
-                eprintln!("Using default scene instead");
+        // match load_scene_from_map(map_path, &args) {
+            // Ok((w, c)) => (w, c),
+            // Err(e) => {
+                // eprintln!("Error loading map file: {}", e);
+                // eprintln!("Using default scene instead");
                 let world = initialize_world(&args);
                 let camera = Camera::with_transform(
                     args.width,
@@ -251,8 +250,8 @@ fn main() {
                     2,
                 );
                 (world, camera)
-            }
-        }
+            // }
+        // }
     } else {
         let world = initialize_world(&args);
         let camera = Camera::with_transform(
@@ -311,7 +310,7 @@ fn main() {
     fs::write(&args.output, ppm).unwrap();
     eprintln!("Output written to {}", args.output);
 }
-
+/* 
 fn load_scene_from_map(map_path: &str, args: &CliArgs) -> Result<(World, Camera), String> {
     let parser = MapParser::new();
     let config = parser.parse_file(map_path)?;
@@ -337,4 +336,4 @@ fn load_scene_from_map(map_path: &str, args: &CliArgs) -> Result<(World, Camera)
     };
     
     Ok((world, camera))
-}
+}*/
