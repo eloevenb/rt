@@ -10,37 +10,27 @@ use crate::tuple::Tuple;
 /// * `objects` - Collection of objects to organize
 /// * `min_group_size` - Minimum number of objects before stopping subdivision
 pub fn create_bvh(mut objects: Vec<Box<dyn Object>>, min_group_size: usize) -> Box<dyn Object> {
-    eprintln!("Creating BVH with {} objects, min_group_size: {}", objects.len(), min_group_size);
     
     if objects.is_empty() {
-        eprintln!("No objects to organize, returning empty group");
         let group = Group::new();
         return Box::new(group);
     }
     
     if objects.len() == 1 {
-        eprintln!("Single object, returning as-is");
         return objects.pop().unwrap();
     }
     
-    eprintln!("Starting BVH recursive construction...");
     let result = build_bvh_recursive(objects, min_group_size);
-    eprintln!("BVH construction completed");
     result
 }
 
 fn build_bvh_recursive(objects: Vec<Box<dyn Object>>, min_group_size: usize) -> Box<dyn Object> {
-    eprintln!("BVH recursive: processing {} objects", objects.len());
-    
-    // Base cases
     if objects.len() == 1 {
-        eprintln!("BVH recursive: single object, returning as-is");
         return objects.into_iter().next().unwrap();
     }
     
     // Stop subdividing if we have min_group_size or fewer objects
     if objects.len() <= min_group_size {
-        eprintln!("BVH recursive: {} objects <= min_group_size {}, creating group", objects.len(), min_group_size);
         let mut group = Group::new();
         for obj in objects {
             group.add_object(obj);
@@ -58,13 +48,9 @@ fn build_bvh_recursive(objects: Vec<Box<dyn Object>>, min_group_size: usize) -> 
         return Box::new(group);
     }
     
-    // Calculate bounding box for all objects
     let combined_bounds = calculate_combined_bounds(&objects);
-    
-    // Split objects into two groups
     let (left_objects, right_objects) = split_objects_by_bounds(objects, &combined_bounds);
     
-    // Handle edge cases where split didn't work well
     if left_objects.is_empty() || right_objects.is_empty() {
         let mut group = Group::new();
         for obj in left_objects.into_iter().chain(right_objects.into_iter()) {
@@ -73,11 +59,9 @@ fn build_bvh_recursive(objects: Vec<Box<dyn Object>>, min_group_size: usize) -> 
         return Box::new(group);
     }
     
-    // Recursively build BVH for each side
     let left_child = build_bvh_recursive(left_objects, min_group_size);
     let right_child = build_bvh_recursive(right_objects, min_group_size);
     
-    // Create group containing the two child nodes
     let mut group = Group::new();
     group.add_object(left_child);
     group.add_object(right_child);
@@ -94,21 +78,17 @@ fn calculate_combined_bounds(objects: &[Box<dyn Object>]) -> Bounds {
         );
     }
     
-    // Get the first object's bounds to initialize
     let first_bounds = objects[0].get_bounds().transform(&objects[0].get_transform());
     let mut min_point = first_bounds.min.clone();
     let mut max_point = first_bounds.max.clone();
     
-    // Expand bounds to include all objects
     for obj in objects.iter().skip(1) {
         let bounds = obj.get_bounds().transform(&obj.get_transform());
         
-        // Update minimum point
         if bounds.min.x() < min_point.x() { min_point = Tuple::new_point(bounds.min.x(), min_point.y(), min_point.z()); }
         if bounds.min.y() < min_point.y() { min_point = Tuple::new_point(min_point.x(), bounds.min.y(), min_point.z()); }
         if bounds.min.z() < min_point.z() { min_point = Tuple::new_point(min_point.x(), min_point.y(), bounds.min.z()); }
         
-        // Update maximum point
         if bounds.max.x() > max_point.x() { max_point = Tuple::new_point(bounds.max.x(), max_point.y(), max_point.z()); }
         if bounds.max.y() > max_point.y() { max_point = Tuple::new_point(max_point.x(), bounds.max.y(), max_point.z()); }
         if bounds.max.z() > max_point.z() { max_point = Tuple::new_point(max_point.x(), max_point.y(), bounds.max.z()); }
@@ -118,7 +98,6 @@ fn calculate_combined_bounds(objects: &[Box<dyn Object>]) -> Bounds {
 }
 
 fn split_objects_by_bounds(objects: Vec<Box<dyn Object>>, bounds: &Bounds) -> (Vec<Box<dyn Object>>, Vec<Box<dyn Object>>) {
-    // Choose the axis with the largest extent for splitting
     let x_extent = bounds.max.x() - bounds.min.x();
     let y_extent = bounds.max.y() - bounds.min.y();
     let z_extent = bounds.max.z() - bounds.min.z();

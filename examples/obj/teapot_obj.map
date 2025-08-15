@@ -54,21 +54,13 @@ objects {
     translate = "(0, 0, 4)"
     rotate_x = -1.5708
   }
-}
 
-bvhs {
-  bvh {
-    name = "teapot_collection"
-    min_group_size = 30
-    
-    objects {
-      # Main ceramic teapot (center)
-      obj {
-        file = "obj/teapot.obj"
-        material = "teapot_ceramic"
-        translate = "(0, 0, 0)"
-        scale = "(0.3, 0.3, 0.3)"
-      }
-    }
+  # Main ceramic teapot (center) - simplified for now
+  object teapot_main {
+    type = "obj"
+    file = "obj/teapot.obj"
+    material = "teapot_ceramic"
+    translate = "(0, 0, 0)"
+    scale = "(0.3, 0.3, 0.3)"
   }
 }

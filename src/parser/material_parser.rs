@@ -1,5 +1,6 @@
-use super::types::{Token, MaterialConfig};
+use super::types::{Token, MaterialConfig, PatternConfig};
 use super::pattern_parser::PatternParser;
+use crate::color::Color;
 use std::collections::HashMap;
 
 pub struct MaterialParser {
@@ -128,6 +129,23 @@ impl MaterialParser {
                                 return Err("Expected number value for refractive_index".to_string());
                             }
                         }
+                        "color" => {
+                            if let Token::String(val) = &tokens[i] {
+                                // Parse color and create a solid pattern
+                                let color = self.parse_color(val)?;
+                                let solid_pattern = PatternConfig {
+                                    pattern_type: "solid".to_string(),
+                                    colors: vec![color],
+                                    transform: Vec::new(),
+                                    patterns: Vec::new(),
+                                    frequency: None,
+                                    seed: None,
+                                };
+                                material.pattern = Some(solid_pattern);
+                            } else {
+                                return Err("Expected color tuple for color".to_string());
+                            }
+                        }
                         "pattern" => {
                             if i >= tokens.len() || !matches!(tokens[i], Token::LeftBrace) {
                                 return Err("Expected '{' after 'pattern ='".to_string());
@@ -147,5 +165,20 @@ impl MaterialParser {
         }
         
         Ok((material, i))
+    }
+
+    fn parse_color(&self, value: &str) -> Result<Color, String> {
+        let coords: Vec<f64> = value
+            .trim_matches(|c| c == '(' || c == ')')
+            .split(',')
+            .map(|s| s.trim().parse())
+            .collect::<Result<Vec<f64>, _>>()
+            .map_err(|_| "Invalid color format")?;
+
+        if coords.len() != 3 {
+            return Err("Color must have 3 components".to_string());
+        }
+
+        Ok(Color::new(coords[0], coords[1], coords[2]))
     }
 }

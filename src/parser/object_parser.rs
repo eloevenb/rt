@@ -1,4 +1,4 @@
-use super::types::{Token, ObjectConfig, TransformConfig};
+use super::types::{Token, ObjectConfig, TransformConfig, BvhSettings};
 use std::collections::HashMap;
 use crate::tuple::Tuple;
 
@@ -40,7 +40,7 @@ impl ObjectParser {
         Ok((objects, i))
     }
 
-    fn parse_object_definition(&self, tokens: &[Token], start_index: usize) -> Result<(ObjectConfig, usize), String> {
+    pub fn parse_object_definition(&self, tokens: &[Token], start_index: usize) -> Result<(ObjectConfig, usize), String> {
         let object_type = if let Token::Identifier(name) = &tokens[start_index] {
             name.clone()
         } else {
@@ -61,6 +61,8 @@ impl ObjectParser {
             material: None,
             transform: Vec::new(),
             properties: HashMap::new(),
+            obj_file: None,
+            obj_bvh_settings: None,
         };
         
         while i < tokens.len() {
@@ -112,6 +114,32 @@ impl ObjectParser {
                                 object.transform.push(TransformConfig::Rotation("z".to_string(), val));
                             }
                         }
+                        "obj_file" => {
+                            if let Token::String(val) = &tokens[i] {
+                                object.obj_file = Some(val.clone());
+                            } else if let Token::Identifier(val) = &tokens[i] {
+                                object.obj_file = Some(val.clone());
+                            }
+                        }
+                        "file" => {
+                            // Handle "file" property for obj objects
+                            if let Token::String(val) = &tokens[i] {
+                                object.obj_file = Some(val.clone());
+                            } else if let Token::Identifier(val) = &tokens[i] {
+                                object.obj_file = Some(val.clone());
+                            }
+                        }
+                        "bvh" => {
+                            // Handle BVH settings for obj objects
+                            if let Token::Identifier(val) = &tokens[i] {
+                                if val == "true" {
+                                    object.obj_bvh_settings = Some(BvhSettings {
+                                        enabled: true,
+                                        min_group_size: None, // Use default
+                                    });
+                                }
+                            }
+                        }
                         _ => {
                             // Store as string property
                             let value = match &tokens[i] {
@@ -130,7 +158,7 @@ impl ObjectParser {
                 }
             }
         }
-        
+
         Ok((object, i))
     }
 

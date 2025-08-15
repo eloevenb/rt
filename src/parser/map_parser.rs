@@ -14,10 +14,12 @@ use crate::objects::cylinder::Cylinder;
 use crate::objects::cone::Cone;
 use crate::tuple::Tuple;
 use crate::world::World;
+use crate::acceleration::bvh::create_bvh;
 
 use super::types::*;
 use super::tokenizer::Tokenizer;
 use super::pattern_parser::PatternParser;
+use super::obj_parser::ObjParser;
 use super::material_parser::MaterialParser;
 use super::object_parser::ObjectParser;
 
@@ -50,8 +52,6 @@ impl MapParser {
             camera: None,
             lights: Vec::new(),
             objects: Vec::new(),
-            groups: Vec::new(),
-            bvhs: Vec::new(),
             materials: HashMap::new(),
         };
 
@@ -78,18 +78,8 @@ impl MapParser {
                             i = next_i;
                         }
                         "objects" => {
-                            let (objects, next_i) = self.object_parser.parse_objects_block(&tokens, i)?;
+                            let (objects, next_i) = self.parse_world_objects_block(&tokens, i)?;
                             config.objects = objects;
-                            i = next_i;
-                        }
-                        "groups" => {
-                            let (groups, next_i) = self.parse_groups_block(&tokens, i)?;
-                            config.groups = groups;
-                            i = next_i;
-                        }
-                        "bvhs" => {
-                            let (bvhs, next_i) = self.parse_bvhs_block(&tokens, i)?;
-                            config.bvhs = bvhs;
                             i = next_i;
                         }
                         _ => {
@@ -304,15 +294,241 @@ impl MapParser {
         Ok((LightConfig { position, intensity }, i))
     }
 
-    // Placeholder implementations for groups and bvhs
-    fn parse_groups_block(&self, _tokens: &[Token], start_index: usize) -> Result<(Vec<GroupConfig>, usize), String> {
-        // TODO: Implement group parsing
-        Ok((Vec::new(), start_index + 1))
+    fn parse_world_objects_block(&self, tokens: &[Token], start_index: usize) -> Result<(Vec<WorldObjectConfig>, usize), String> {
+        let mut i = start_index + 1; // Skip "objects" identifier
+        
+        // Expect opening brace
+        if i >= tokens.len() || !matches!(tokens[i], Token::LeftBrace) {
+            return Err("Expected '{' after objects".to_string());
+        }
+        i += 1;
+        
+        let mut world_objects = Vec::new();
+        
+        while i < tokens.len() {
+            match &tokens[i] {
+                Token::RightBrace => {
+                    i += 1;
+                    break;
+                }
+                Token::Identifier(item_type) => {
+                    match item_type.as_str() {
+                        "group" => {
+                            let (group, next_i) = self.parse_group_definition(tokens, i)?;
+                            world_objects.push(WorldObjectConfig::Group(group));
+                            i = next_i;
+                        }
+                        "object" => {
+                            let (object, next_i) = self.parse_named_object_definition(tokens, i)?;
+                            world_objects.push(WorldObjectConfig::Object(object));
+                            i = next_i;
+                        }
+                        // Also support direct object types for backward compatibility
+                        "sphere" | "plane" | "cube" | "cylinder" | "cone" | "obj" => {
+                            let (object, next_i) = self.parse_direct_object_definition(tokens, i)?;
+                            world_objects.push(WorldObjectConfig::Object(object));
+                            i = next_i;
+                        }
+                        _ => {
+                            return Err(format!("Unknown object type: {}", item_type));
+                        }
+                    }
+                }
+                _ => {
+                    i += 1; // Skip unexpected tokens
+                }
+            }
+        }
+        
+        Ok((world_objects, i))
     }
 
-    fn parse_bvhs_block(&self, _tokens: &[Token], start_index: usize) -> Result<(Vec<BvhConfig>, usize), String> {
-        // TODO: Implement BVH parsing
-        Ok((Vec::new(), start_index + 1))
+    fn parse_group_definition(&self, tokens: &[Token], start_index: usize) -> Result<(GroupConfig, usize), String> {
+        let mut i = start_index + 1; // Skip "group" identifier
+        
+        // Expect group name
+        let group_name = if i < tokens.len() {
+            if let Token::Identifier(name) = &tokens[i] {
+                i += 1;
+                name.clone()
+            } else {
+                return Err("Expected group name after 'group'".to_string());
+            }
+        } else {
+            return Err("Expected group name after 'group'".to_string());
+        };
+        
+        // Expect opening brace
+        if i >= tokens.len() || !matches!(tokens[i], Token::LeftBrace) {
+            return Err("Expected '{' after group name".to_string());
+        }
+        i += 1;
+        
+        let mut group = GroupConfig {
+            name: group_name,
+            material: None,
+            transform: Vec::new(),
+            objects: Vec::new(),
+            bvh: None,
+        };
+        
+        while i < tokens.len() {
+            match &tokens[i] {
+                Token::RightBrace => {
+                    i += 1;
+                    break;
+                }
+                Token::Identifier(key) => {
+                    i += 1;
+                    // Expect equals
+                    if i >= tokens.len() || !matches!(tokens[i], Token::Equals) {
+                        return Err(format!("Expected '=' after '{}'", key));
+                    }
+                    i += 1;
+                    
+                    match key.as_str() {
+                        "material" => {
+                            if let Token::String(val) = &tokens[i] {
+                                group.material = Some(val.clone());
+                            } else {
+                                return Err("Expected string value for material".to_string());
+                            }
+                            i += 1;
+                        }
+                        "bvh" => {
+                            if let Token::String(val) = &tokens[i] {
+                                let enabled = val.parse::<bool>().unwrap_or(false);
+                                group.bvh = Some(BvhSettings { enabled, min_group_size: None });
+                            } else {
+                                return Err("Expected boolean value for bvh".to_string());
+                            }
+                            i += 1;
+                        }
+                        "min_group_size" => {
+                            if let Token::Number(val) = &tokens[i] {
+                                if let Some(ref mut bvh) = group.bvh {
+                                    bvh.min_group_size = Some(*val as usize);
+                                } else {
+                                    group.bvh = Some(BvhSettings { enabled: true, min_group_size: Some(*val as usize) });
+                                }
+                            } else {
+                                return Err("Expected number value for min_group_size".to_string());
+                            }
+                            i += 1;
+                        }
+                        _ => {
+                            return Err(format!("Unknown group property: {}", key));
+                        }
+                    }
+                }
+                _ => {
+                    return Err("Unexpected token in group definition".to_string());
+                }
+            }
+        }
+        
+        Ok((group, i))
+    }
+
+    fn parse_named_object_definition(&self, tokens: &[Token], start_index: usize) -> Result<(ObjectConfig, usize), String> {
+        // "object objectname { type = "sphere" ... }"
+        let mut i = start_index + 1; // Skip "object" identifier
+        
+        // Expect object name
+        let object_name = if i < tokens.len() {
+            if let Token::Identifier(name) = &tokens[i] {
+                i += 1;
+                Some(name.clone())
+            } else {
+                return Err("Expected object name after 'object'".to_string());
+            }
+        } else {
+            return Err("Expected object name after 'object'".to_string());
+        };
+        
+        // Expect opening brace
+        if i >= tokens.len() || !matches!(tokens[i], Token::LeftBrace) {
+            return Err("Expected '{' after object name".to_string());
+        }
+        i += 1;
+        
+        let mut object = ObjectConfig {
+            object_type: String::new(),
+            name: object_name,
+            material: None,
+            transform: Vec::new(),
+            properties: HashMap::new(),
+            obj_file: None,
+            obj_bvh_settings: None,
+        };
+        
+        // Parse object properties
+        while i < tokens.len() {
+            match &tokens[i] {
+                Token::RightBrace => {
+                    i += 1;
+                    break;
+                }
+                Token::Identifier(key) => {
+                    i += 1;
+                    // Expect equals
+                    if i >= tokens.len() || !matches!(tokens[i], Token::Equals) {
+                        return Err(format!("Expected '=' after '{}'", key));
+                    }
+                    i += 1;
+                    
+                    match key.as_str() {
+                        "type" => {
+                            if let Token::String(val) = &tokens[i] {
+                                object.object_type = val.clone();
+                            } else {
+                                return Err("Expected string value for type".to_string());
+                            }
+                            i += 1;
+                        }
+                        "file" => {
+                            if let Token::String(val) = &tokens[i] {
+                                object.obj_file = Some(val.clone());
+                                object.object_type = "obj".to_string(); // Set type to obj
+                            } else {
+                                return Err("Expected string value for file".to_string());
+                            }
+                            i += 1;
+                        }
+                        _ => {
+                            // Handle other properties through object parser
+                            if let Token::String(val) = &tokens[i] {
+                                object.properties.insert(key.clone(), val.clone());
+                            } else if let Token::Number(val) = &tokens[i] {
+                                object.properties.insert(key.clone(), val.to_string());
+                            } else {
+                                return Err(format!("Expected value for property '{}'", key));
+                            }
+                            i += 1;
+                        }
+                    }
+                }
+                _ => {
+                    return Err("Unexpected token in object definition".to_string());
+                }
+            }
+        }
+        
+        Ok((object, i))
+    }
+
+    fn parse_direct_object_definition(&self, tokens: &[Token], start_index: usize) -> Result<(ObjectConfig, usize), String> {
+        // "sphere { ... }" - use existing object parser but adapt the result
+        let (object_config, next_i) = self.object_parser.parse_object_definition(tokens, start_index)?;
+        Ok((ObjectConfig {
+            object_type: object_config.object_type,
+            name: object_config.name,
+            material: object_config.material,
+            transform: object_config.transform,
+            properties: object_config.properties,
+            obj_file: object_config.obj_file,  // Preserve the obj_file value
+            obj_bvh_settings: object_config.obj_bvh_settings,  // Preserve the obj_bvh_settings value
+        }, next_i))
     }
 
     fn parse_tuple(&self, value: &str) -> Result<Tuple, String> {
@@ -355,8 +571,43 @@ impl MapParser {
         }
 
         // Build objects
-        for object_config in &config.objects {
-            world.objects.push(self.build_object(object_config, &materials)?);
+        for world_object_config in &config.objects {
+            match world_object_config {
+                WorldObjectConfig::Object(object_config) => {
+                    // Handle OBJ file loading if specified
+                    if let Some(obj_file) = &object_config.obj_file {
+                        let obj_root = self.build_obj_file_objects(obj_file, object_config)?;
+                        world.objects.push(obj_root);
+                    } else {
+                        // Check if file property is in properties HashMap as fallback
+                        if object_config.object_type == "obj" {
+                            if let Some(file_path) = object_config.properties.get("file") {
+                                let obj_root = self.build_obj_file_objects(file_path, object_config)?;
+                                world.objects.push(obj_root);
+                            } else {
+                                world.objects.push(self.build_object(object_config, &materials)?);
+                            }
+                        } else {
+                            world.objects.push(self.build_object(object_config, &materials)?);
+                        }
+                    }
+                }
+                WorldObjectConfig::Group(group_config) => {
+                    // TODO: Implement regular group building with BVH support
+                    // For now, just build the objects in the group
+                    for group_object in &group_config.objects {
+                        if let WorldObjectConfig::Object(object_config) = group_object {
+                            // Handle OBJ files within groups too
+                            if let Some(obj_file) = &object_config.obj_file {
+                                let obj_root = self.build_obj_file_objects(obj_file, object_config)?;
+                                world.objects.push(obj_root);
+                            } else {
+                                world.objects.push(self.build_object(object_config, &materials)?);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Build lights
@@ -416,6 +667,46 @@ impl MapParser {
         }
         
         Ok(material)
+    }
+
+    fn build_obj_file_objects(&self, obj_file: &str, config: &ObjectConfig) -> Result<Box<dyn Object>, String> {
+        // Parse the OBJ file
+        let obj_parser = ObjParser::parse(obj_file);
+        
+        // Get the objects from the parser
+        let mut objects = obj_parser.objects;
+        
+        // Apply any transforms from the config to all objects
+        if !config.transform.is_empty() {
+            let mut transform = Matrix::identity(4, 4);
+            for transform_config in &config.transform {
+                transform = self.apply_transform_config(transform, transform_config)?;
+            }
+            
+            // Apply the transform to all objects
+            for object in &mut objects {
+                let current_transform = object.get_transform();
+                object.set_transform(&(transform * *current_transform));
+            }
+        }
+        
+        // Check if BVH is requested
+        if let Some(bvh_settings) = &config.obj_bvh_settings {
+            if bvh_settings.enabled {
+                let min_group_size = bvh_settings.min_group_size.unwrap_or(10);
+                eprintln!("Creating BVH for OBJ file {} with {} objects, min_group_size: {}", 
+                         obj_file, objects.len(), min_group_size);
+                return Ok(create_bvh(objects, min_group_size));
+            }
+        }
+        
+        // If no BVH requested, create a simple group containing all objects
+        use crate::objects::group::Group;
+        let mut group = Group::new();
+        for obj in objects {
+            group.add_object(obj);
+        }
+        Ok(Box::new(group))
     }
 
     fn build_object(&self, config: &ObjectConfig, materials: &HashMap<String, Material>) -> Result<Box<dyn Object>, String> {
@@ -501,6 +792,16 @@ impl MapParser {
                 cone.set_transform(&transform);
                 cone.material = material;
                 Ok(Box::new(cone))
+            }
+            "obj" => {
+                // Handle OBJ file loading
+                if let Some(obj_file) = &config.obj_file {
+                    // For now, return an error indicating OBJ support is not implemented
+                    // TODO: Implement OBJ file loading with BVH support
+                    return Err(format!("OBJ file loading not yet implemented for file: {}", obj_file));
+                } else {
+                    return Err("OBJ object type requires a file property".to_string());
+                }
             }
             _ => Err(format!("Unknown object type: {}", config.object_type))
         }

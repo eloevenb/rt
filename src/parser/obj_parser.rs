@@ -205,7 +205,7 @@ impl ObjParser {
 	fn parse_mtl_file(&mut self, mtl_path: &str) -> Result<(), std::io::Error> {
 		let contents = read_to_string(Path::new(mtl_path))?;
 		let mut current_material: Option<MtlMaterial> = None;
-		
+		println!("Parsing MTL file: {}", mtl_path);
 		for line in contents.lines() {
 			let tokens: Vec<&str> = line.split_whitespace().collect();
 			if tokens.is_empty() || tokens[0].starts_with('#') { continue; }

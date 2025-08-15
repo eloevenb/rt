@@ -16,25 +16,29 @@ pub enum Token {
 pub struct MapConfig {
     pub camera: Option<CameraConfig>,
     pub lights: Vec<LightConfig>,
-    pub objects: Vec<ObjectConfig>,
-    pub groups: Vec<GroupConfig>,
-    pub bvhs: Vec<BvhConfig>,
+    pub objects: Vec<WorldObjectConfig>,
     pub materials: HashMap<String, MaterialConfig>,
 }
 
 #[derive(Debug, Clone)]
-pub struct GroupConfig {
-    pub name: Option<String>,
-    pub material: Option<String>, // Reference to material name for inheritance
-    pub transform: Vec<TransformConfig>,
-    pub objects: Vec<ObjectConfig>,
-    pub groups: Vec<GroupConfig>, // Nested groups allowed
+pub enum WorldObjectConfig {
+    Object(ObjectConfig),
+    Group(GroupConfig),
 }
 
 #[derive(Debug, Clone)]
-pub struct BvhConfig {
+pub struct GroupConfig {
     pub name: String,
-    pub objects: Vec<String>,
+    pub material: Option<String>, // Reference to material name for inheritance
+    pub transform: Vec<TransformConfig>,
+    pub objects: Vec<WorldObjectConfig>, // Can contain both objects and nested groups
+    pub bvh: Option<BvhSettings>, // BVH configuration if this group should use BVH
+}
+
+#[derive(Debug, Clone)]
+pub struct BvhSettings {
+    pub enabled: bool,
+    pub min_group_size: Option<usize>, // Minimum objects in a group to split
 }
 
 #[derive(Debug, Clone)]
@@ -60,6 +64,8 @@ pub struct ObjectConfig {
     pub material: Option<String>, // Reference to material name
     pub transform: Vec<TransformConfig>,
     pub properties: HashMap<String, String>,
+    pub obj_file: Option<String>, // Path to OBJ file if this is an OBJ object
+    pub obj_bvh_settings: Option<BvhSettings>, // BVH settings for OBJ files
 }
 
 #[derive(Debug, Clone)]
