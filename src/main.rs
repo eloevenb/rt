@@ -8,6 +8,7 @@ use rt::light::PointLight;
 use rt::matrix::Matrix;
 use rt::objects::Object;
 use rt::objects::plane::Plane;
+use rt::parser::map::MapParser;
 use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
 use rt::tuple::Tuple;
 use rt::world::World;
@@ -232,12 +233,15 @@ fn main() {
     }
     
     // Load scene from map file if provided, otherwise use default scene
-    let (world, camera) = if let Some(_map_path) = &args.map_path {
-        // match load_scene_from_map(map_path, &args) {
-            // Ok((w, c)) => (w, c),
-            // Err(e) => {
-                // eprintln!("Error loading map file: {}", e);
-                // eprintln!("Using default scene instead");
+    let (world, camera) = if let Some(map_path) = &args.map_path {
+        match MapParser::new().parse_file(map_path) {
+            Ok(parsed) => {
+                // Use camera and world from the map
+                (parsed.world, parsed.camera)
+            }
+            Err(e) => {
+                eprintln!("Error loading map file '{}': {}", map_path, e);
+                eprintln!("Falling back to default scene.");
                 let world = initialize_world(&args);
                 let camera = Camera::with_transform(
                     args.width,
@@ -251,8 +255,8 @@ fn main() {
                     2,
                 );
                 (world, camera)
-            // }
-        // }
+            }
+        }
     } else {
         let world = initialize_world(&args);
         let camera = Camera::with_transform(

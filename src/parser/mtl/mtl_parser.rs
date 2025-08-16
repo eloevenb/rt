@@ -42,7 +42,7 @@ impl MtlParser {
                 // Diffuse color
                 "Kd" => {
                     if let Some(mat) = current_mat.as_mut() {
-            if let Some((r,g,b)) = parse_rgb(parts) { mat.color = Color::new(r, g, b); mat.diffuse = Color::new(r, g, b); }
+						if let Some((r,g,b)) = parse_rgb(parts) { mat.diffuse = Color::new(r, g, b); mat.diffuse = Color::new(r, g, b); }
                     }
                 }
                 // Specular color (store average as scalar specular)
@@ -175,9 +175,9 @@ mod tests {
         let mtl = "\n# test\nnewmtl red\nKd 1 0 0\nKa 0.1 0.1 0.1\nKs 0.5 0.5 0.5\nNs 100\nd 0.8\nNi 1.3\n";
         let map = MtlParser::parse_content(mtl).unwrap();
         let m = map.get("red").unwrap();
-        assert_eq!(m.color, Color::new(1.0, 0.0, 0.0));
-    assert_eq!(m.ambient, Color::new(0.1, 0.1, 0.1));
-    assert_eq!(m.specular, Color::new(0.5, 0.5, 0.5));
+        assert_eq!(m.diffuse, Color::new(1.0, 0.0, 0.0));
+		assert_eq!(m.ambient, Color::new(0.1, 0.1, 0.1));
+		assert_eq!(m.specular, Color::new(0.5, 0.5, 0.5));
         assert!((m.shininess - 100.0).abs() < 1e-9);
         assert!((m.transparency - 0.2).abs() < 1e-9);
         assert!((m.refractive_index - 1.3).abs() < 1e-9);

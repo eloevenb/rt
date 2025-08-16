@@ -423,9 +423,6 @@ mod tests {
         // Numeric properties material
         {
             let m = parsed.materials.get("mat_props").unwrap();
-            assert!((m.color.red() - 0.8).abs() < 1e-12);
-            assert!((m.color.green() - 0.7).abs() < 1e-12);
-            assert!((m.color.blue() - 0.6).abs() < 1e-12);
             assert_eq!(m.ambient, Color::new(0.11, 0.11, 0.11));
             assert_eq!(m.diffuse, Color::new(0.22, 0.22, 0.22));
             assert_eq!(m.specular, Color::new(0.33, 0.33, 0.33));

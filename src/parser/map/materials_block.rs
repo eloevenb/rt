@@ -53,10 +53,9 @@ impl MaterialBlockSpec {
     fn build(self) -> ParseResult<(String, Material)> {
         let name = self.name.ok_or_else(|| ParseError::MissingProperty("name".into()))?;
         let mut m = Material::new();
-    if let Some((r,g,b)) = self.color { m.color = crate::color::Color::new(r,g,b); }
-    if let Some((r,g,b)) = self.ambient { m.ambient = crate::color::Color::new(r,g,b); }
-    if let Some((r,g,b)) = self.diffuse { m.diffuse = crate::color::Color::new(r,g,b); }
-    if let Some((r,g,b)) = self.specular { m.specular = crate::color::Color::new(r,g,b); }
+		if let Some((r,g,b)) = self.ambient { m.ambient = crate::color::Color::new(r,g,b); }
+		if let Some((r,g,b)) = self.diffuse { m.diffuse = crate::color::Color::new(r,g,b); }
+		if let Some((r,g,b)) = self.specular { m.specular = crate::color::Color::new(r,g,b); }
         if let Some(sh) = self.shininess { m.shininess = sh; }
         if let Some(t) = self.transparency { m.transparency = t; }
         if let Some(r) = self.reflective { m.reflective = r; }

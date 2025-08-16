@@ -22,7 +22,6 @@ pub struct MaterialTextures {
 
 #[derive(Debug)]
 pub struct Material {
-	pub color: Color,
 	pub ambient: Color,
 	pub diffuse: Color,
 	pub specular: Color,
@@ -37,14 +36,13 @@ pub struct Material {
 
 impl Clone for Material {
 	fn clone(&self) -> Self {
-	Material { color: self.color.clone(), ambient: self.ambient, diffuse: self.diffuse, specular: self.specular, shininess: self.shininess, pattern: self.pattern.as_ref().map(|p| p.clone_box()), reflective: self.reflective, transparency: self.transparency, refractive_index: self.refractive_index, emission: self.emission, textures: self.textures.clone() }
+	Material { ambient: self.ambient, diffuse: self.diffuse, specular: self.specular, shininess: self.shininess, pattern: self.pattern.as_ref().map(|p| p.clone_box()), reflective: self.reflective, transparency: self.transparency, refractive_index: self.refractive_index, emission: self.emission, textures: self.textures.clone() }
 	}
 }
 
 impl Material {
 	pub fn new() -> Material {
 		Material {
-			color: Color::new(1.0, 1.0, 1.0),
 			ambient: Color::new(0.1, 0.1, 0.1),
 			diffuse: Color::new(0.9, 0.9, 0.9),
 			specular: Color::new(0.9, 0.9, 0.9),
@@ -69,7 +67,7 @@ impl Material {
 		let light_color = light.intensity;
 		let light_vector = (light.position.clone() - position.clone()).normalize();
 		// Ambient: base modulated by ambient color and light intensity
-		let ambient = (base_color * self.ambient) * light_color;
+		let ambient = self.ambient * light_color;
 		let light_dot_normal = light_vector.dot(&normal_vector);
 		let diffuse;
 		let specular;
@@ -148,7 +146,6 @@ impl Material {
 
 impl PartialEq for Material {
 	fn eq(&self, other: &Self) -> bool {
-		self.color == other.color &&
 	self.ambient == other.ambient &&
 	self.diffuse == other.diffuse &&
 	self.specular == other.specular &&

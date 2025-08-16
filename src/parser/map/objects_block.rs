@@ -18,6 +18,7 @@ use crate::parser::obj::ObjParser;
 use crate::parser::mtl::MtlParser;
 use std::path::Path;
 use crate::parser::map::map_parser::ObjExternalRefs;
+use crate::acceleration::bvh;
 
 #[derive(Debug, Default, Clone)]
 struct TransformBuilder {
@@ -131,6 +132,7 @@ fn parse_group_block(
     let mut group = Group::new();
     let mut tf = TransformBuilder::default();
     let mut inherit_material: Option<bool> = None;
+    let mut use_bvh: bool = false;
     let mut material_name: Option<String> = None;
     let mut name: Option<String> = None;
     let mut refs: Vec<ObjExternalRefs> = Vec::new();
@@ -144,6 +146,7 @@ fn parse_group_block(
                     "scale" => { tf.scale = Some(tuple3(&key, value, key_pos)?); }
                     "rotate" => { tf.rotate = Some(tuple3(&key, value, key_pos)?); }
                     "inherit_material" => { inherit_material = Some(as_bool(&key, value, key_pos)?); }
+                    "bvh" => { use_bvh = as_bool(&key, value, key_pos)?; }
                     "material" => { material_name = Some(as_ident_or_string(&key, value, key_pos)?); }
                     "name" => { name = Some(as_ident_or_string(&key, value, key_pos)?); }
                     other => return Err(ParseError::UnexpectedToken { expected: "known group attribute".into(), found: other.into(), position: key_pos.offset }),
@@ -161,6 +164,16 @@ fn parse_group_block(
             AttrItem::SubBlockStart { kind, pos } => {
                 return Err(ParseError::UnexpectedToken { expected: "objects { ... }".into(), found: format!("{:?}", kind), position: pos.offset });
             }
+        }
+    }
+
+    // Build BVH if requested, replacing children with a single BVH root
+    if use_bvh {
+        let mut children: Vec<Box<dyn Object>> = Vec::new();
+        std::mem::swap(&mut children, &mut group.objects);
+        if !children.is_empty() {
+            let bvh_root = bvh::create_bvh(children, 2);
+            group.objects.push(bvh_root);
         }
     }
 
@@ -188,6 +201,7 @@ fn parse_primitive_block(
     let mut material_name: Option<String> = None;
     let mut obj_file: Option<String> = None;
     let mut mtl_file: Option<String> = None;
+    let mut use_bvh: bool = false;
 
     // Specifics
     let mut p1: Option<Tuple> = None;
@@ -229,6 +243,7 @@ fn parse_primitive_block(
                     // obj model
                     "obj_file" => { obj_file = Some(as_ident_or_string(&key, value, key_pos)?); }
                     "mtl_file" => { mtl_file = Some(as_ident_or_string(&key, value, key_pos)?); }
+                    "bvh" => { use_bvh = as_bool(&key, value, key_pos)?; }
 
                     other => return Err(ParseError::UnexpectedToken { expected: "known object attribute".into(), found: other.into(), position: key_pos.offset }),
                 }
@@ -319,6 +334,14 @@ fn parse_primitive_block(
                 ObjParser::parse_file_with_mtl_map(&path, Some(&mtl_map))?
             };
             let mut g = model.root.clone();
+            if use_bvh {
+                let mut children: Vec<Box<dyn Object>> = Vec::new();
+                std::mem::swap(&mut children, &mut g.objects);
+                if !children.is_empty() {
+                    let bvh_root = bvh::create_bvh(children, 2);
+                    g.objects.push(bvh_root);
+                }
+            }
             // propagate inherit flag to group
             if let Some(inh) = inherit_material { g.set_inherit_material(inh); }
             // external references
