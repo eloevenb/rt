@@ -1,0 +1,107 @@
+# Primitives-only test scene
+camera {
+	width = 1920; # pixels
+	height = 1080;
+	fov = 1.6; # radians
+	from = (0, 1.5, -6); # camera position
+	to = (0, 1, 0); # forwards unit vector
+	up = (0, 1, 0); # upwards unit vector
+	max_reflections = 3; # maximum of light "bounces"
+}
+
+lights {
+	light {
+		position = (-10, 3, -10);
+		intensity = (1, 1, 1);
+	}
+}
+
+materials {
+  	# Floor uses a checker to show scale/transform
+  	material {
+		name = floor;
+		pattern {
+			checker {
+				solid {
+					color = (1,1,1);
+				}
+				solid {
+					color = (0.1,0.1,0.1);
+				}
+				scale = (0.5, 0.5, 0.5);
+			}
+		}
+		ambient = (0.2,0.2,0.2);
+		diffuse = (0.8,0.8,0.8);
+		specular = (1.0,1.0,1.0);
+	}
+
+	material {
+		name = red;
+		ambient = (0.5, 0.1, 0.1);
+		diffuse = (0.3, 0.0, 0.0);
+		specular = (1.0, 1.0, 1.0);
+		shininess = 5;
+	}
+	material {
+		name = green;
+		ambient = (0.0, 0.1, 0.0);
+		diffuse = (0.0, 0.1, 0.0);
+		specular = (1.0, 1.0, 1.0);
+		transparency = 0.9;
+		refraction_index = 1.5;
+		reflective = 0.5;
+		shininess = 20;
+	}
+	material {
+		name = blue;
+		ambient = (0.1, 0.1, 0.7);
+		diffuse = (0.0, 0.0, 0.3);
+		specular = (1.0, 1.0, 1.0);
+		shininess = 2;
+	}
+	material {
+		name = yellow;
+		ambient = (0.8, 0.8, 0.2);
+		diffuse = (0.4,0.4,0.1);
+		specular = (1.0,1.0,1.0);
+	}
+}
+
+objects {
+  	plane {
+		material = floor;
+	}
+
+  	# A red sphere
+  	sphere {
+		material = green;
+		translate = (-1.75, 1.0, 0.5);
+	}
+
+  	# A small blue cube
+  	cube {
+		material = blue;
+		translate = (2.25, 0.5, 0.0);
+		scale = (0.5, 0.5, 0.5);
+	}
+
+	cylinder {
+		material = red;
+		min = 0.0;
+		max = 1.5;
+		closed = true;
+		translate = (0.0, 0.0, -0.2);
+		scale = (0.6, 1.0, 0.6);
+	}
+
+  	# A short yellow cone
+  	cone {
+		material = yellow;
+		min = -1.0;
+		max = 1.0;
+		closed = true;
+    	translate = (4.6, 0.5, 0.2);
+		scale = (0.5, 0.5, 0.5);
+	}
+}
