@@ -67,7 +67,7 @@ impl Material {
 		let light_color = light.intensity;
 		let light_vector = (light.position.clone() - position.clone()).normalize();
 		// Ambient: base modulated by ambient color and light intensity
-		let ambient = self.ambient * light_color;
+		let ambient = (base_color * self.ambient) * light_color;
 		let light_dot_normal = light_vector.dot(&normal_vector);
 		let diffuse;
 		let specular;
