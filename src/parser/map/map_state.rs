@@ -11,6 +11,7 @@ pub enum PrimitiveKind {
     Cube,
     SmoothTriangle,
     Triangle,
+    Obj,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +25,7 @@ pub enum BlockKind {
     Light,
     Material,
     Pattern,
+    PatternKind(PatternKind),
     Group,
     Object,
     Primitive(PrimitiveKind),
@@ -41,6 +43,16 @@ impl BlockKind {
             "light" => Some(BlockKind::Light),
             "material" => Some(BlockKind::Material),
             "pattern" => Some(BlockKind::Pattern),
+            // pattern kinds
+            "solid" => Some(BlockKind::PatternKind(PatternKind::Solid)),
+            "stripe" => Some(BlockKind::PatternKind(PatternKind::Stripe)),
+            "gradient" => Some(BlockKind::PatternKind(PatternKind::Gradient)),
+            "ring" => Some(BlockKind::PatternKind(PatternKind::Ring)),
+            "checker" => Some(BlockKind::PatternKind(PatternKind::Checker)),
+            "radial_gradient" => Some(BlockKind::PatternKind(PatternKind::RadialGradient)),
+            "blended" => Some(BlockKind::PatternKind(PatternKind::Blended)),
+            "perlin_noise" => Some(BlockKind::PatternKind(PatternKind::PerlinNoise)),
+            "outline" => Some(BlockKind::PatternKind(PatternKind::Outline)),
             "group" => Some(BlockKind::Group),
             "object" => Some(BlockKind::Object),
             // primitives
@@ -51,6 +63,7 @@ impl BlockKind {
             "cube" => Some(BlockKind::Primitive(PrimitiveKind::Cube)),
             "smooth_triangle" => Some(BlockKind::Primitive(PrimitiveKind::SmoothTriangle)),
             "triangle" => Some(BlockKind::Primitive(PrimitiveKind::Triangle)),
+            "obj" => Some(BlockKind::Primitive(PrimitiveKind::Obj)),
             _ => None,
         }
     }
@@ -61,6 +74,19 @@ impl BlockKind {
 pub enum MapState {
     Root,
     In(BlockKind),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PatternKind {
+    Solid,
+    Stripe,
+    Gradient,
+    Ring,
+    Checker,
+    RadialGradient,
+    Blended,
+    PerlinNoise,
+    Outline,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,9 +145,11 @@ impl MapStateMachine {
 
     #[inline]
     fn pop(&mut self) -> Result<(), MapStateError> {
-        match self.stack.pop() {
-            Some(prev) => { self.state = prev; Ok(()) }
-            None => Err(MapStateError::UnexpectedEndAtRoot),
+        if let Some(prev) = self.stack.pop() {
+            self.state = prev;
+            Ok(())
+        } else {
+            Err(MapStateError::UnexpectedEndAtRoot)
         }
     }
 
@@ -135,7 +163,10 @@ impl MapStateMachine {
             MapState::In(Light) => false, // attributes only
             MapState::In(Materials) => matches!(child, Material),
             MapState::In(Material) => matches!(child, Pattern),
-            MapState::In(Pattern) => false, // attributes only
+            // pattern block can contain a single pattern kind block
+            MapState::In(Pattern) => matches!(child, PatternKind(_)),
+            // pattern kind blocks can contain nested pattern kinds (subpatterns)
+            MapState::In(PatternKind(_)) => matches!(child, PatternKind(_)),
             MapState::In(Objects) => matches!(child,
                 Group | Object
                 | Primitive(PrimitiveKind::Sphere)
@@ -145,6 +176,7 @@ impl MapStateMachine {
                 | Primitive(PrimitiveKind::Cube)
                 | Primitive(PrimitiveKind::SmoothTriangle)
                 | Primitive(PrimitiveKind::Triangle)
+                | Primitive(PrimitiveKind::Obj)
             ),
             MapState::In(Group) => matches!(child, Objects),
             MapState::In(Object) => false, // attributes only
@@ -253,8 +285,14 @@ mod tests {
 
         assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Material)).is_ok());
         // pattern allowed inside a material
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Pattern)).is_ok());
-        sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern
+    assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Pattern)).is_ok());
+    // inside pattern -> pattern kind allowed
+    assert!(sm.transition(&MapEvent::BlockStart(BlockKind::PatternKind(PatternKind::Solid))).is_ok());
+    // pattern kind can contain nested pattern kinds (for composite)
+    assert!(sm.transition(&MapEvent::BlockStart(BlockKind::PatternKind(PatternKind::Stripe))).is_ok());
+    sm.transition(&MapEvent::BlockEnd).unwrap(); // close nested pattern kind
+    sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern kind
+    sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern
         sm.transition(&MapEvent::BlockEnd).unwrap(); // close material
         sm.transition(&MapEvent::BlockEnd).unwrap(); // close materials
     }

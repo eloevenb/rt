@@ -95,9 +95,10 @@ fn initialize_world(_args: &CliArgs) -> World {
     // Add a simple sphere
     let mut sphere = rt::objects::sphere::Sphere::new();
     sphere.set_transform(&Matrix::translation(0.0, 1.0, 0.0));
-    sphere.material.color = Color::new(1.0, 0.2, 1.0);
-    sphere.material.diffuse = 0.7;
-    sphere.material.specular = 0.3;
+    let base = Color::new(1.0, 0.2, 1.0);
+    sphere.material.ambient = base * 0.1;
+    sphere.material.diffuse = base * 0.7;
+    sphere.material.specular = Color::new(0.3, 0.3, 0.3);
     world.add_object(Box::new(sphere));
 
     // Add lighting
@@ -231,7 +232,7 @@ fn main() {
     }
     
     // Load scene from map file if provided, otherwise use default scene
-    let (world, camera) = if let Some(map_path) = &args.map_path {
+    let (world, camera) = if let Some(_map_path) = &args.map_path {
         // match load_scene_from_map(map_path, &args) {
             // Ok((w, c)) => (w, c),
             // Err(e) => {

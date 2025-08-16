@@ -13,20 +13,20 @@ pub fn hexagon() -> Group {
 	for n in 0..6 {
 		// Create a side (corner + edge group)
 		let mut corner = Sphere::new();
-		corner.material.color = Color::RED;
-		corner.material.ambient = 0.3;
-		corner.material.diffuse = 0.5;
-		corner.material.specular = 0.2;
+	let base_corner = Color::RED;
+	corner.material.ambient = base_corner * 0.3;
+	corner.material.diffuse = base_corner * 0.5;
+	corner.material.specular = Color::new(0.2, 0.2, 0.2);
 		corner.material.shininess = 100.0;
 		corner.casts_shadow = true;
 		corner.set_inherit_material(true);
 		corner.set_transform(&(Matrix::translation(0.0, 0.0, -1.0) * Matrix::scaling(0.25, 0.25, 0.25)));
 
 		let mut edge = Cylinder::new();
-		edge.material.color = Color::RED;
-		edge.material.ambient = 0.3;
-		edge.material.diffuse = 0.5;
-		edge.material.specular = 0.2;
+	let base_edge = Color::RED;
+	edge.material.ambient = base_edge * 0.3;
+	edge.material.diffuse = base_edge * 0.5;
+	edge.material.specular = Color::new(0.2, 0.2, 0.2);
 		edge.material.shininess = 100.0;
 		edge.casts_shadow = true;
 		edge.set_inherit_material(true);
@@ -53,10 +53,10 @@ pub fn hexagon() -> Group {
 
 pub fn hexagon_corner() -> Sphere {
 	let mut corner = Sphere::new();
-	corner.material.color = Color::RED;
-	corner.material.ambient = 0.3;
-	corner.material.diffuse = 0.5;
-	corner.material.specular = 0.2;
+	let base_corner = Color::RED;
+	corner.material.ambient = base_corner * 0.3;
+	corner.material.diffuse = base_corner * 0.5;
+	corner.material.specular = Color::new(0.2, 0.2, 0.2);
 	corner.material.shininess = 100.0;
 	corner.casts_shadow = true;
 	corner.set_inherit_material(true);
@@ -67,10 +67,10 @@ pub fn hexagon_corner() -> Sphere {
 
 pub fn hexagon_edge() -> Cylinder {
 	let mut edge = Cylinder::new();
-	edge.material.color = Color::RED;
-	edge.material.ambient = 0.3;
-	edge.material.diffuse = 0.5;
-	edge.material.specular = 0.2;
+	let base_edge = Color::RED;
+	edge.material.ambient = base_edge * 0.3;
+	edge.material.diffuse = base_edge * 0.5;
+	edge.material.specular = Color::new(0.2, 0.2, 0.2);
 	edge.material.shininess = 100.0;
 	edge.casts_shadow = true;
 	edge.set_inherit_material(true);
@@ -89,20 +89,20 @@ pub fn hexagon_edge() -> Cylinder {
 pub fn hexagon_side() -> Group {
 	// Create corner and edge objects
 	let mut corner = Sphere::new();
-	corner.material.color = Color::RED;
-	corner.material.ambient = 0.3;
-	corner.material.diffuse = 0.5;
-	corner.material.specular = 0.2;
+	let base_corner = Color::RED;
+	corner.material.ambient = base_corner * 0.3;
+	corner.material.diffuse = base_corner * 0.5;
+	corner.material.specular = Color::new(0.2, 0.2, 0.2);
 	corner.material.shininess = 100.0;
 	corner.casts_shadow = true;
 	corner.set_inherit_material(true);
 	corner.set_transform(&(Matrix::translation(0.0, 0.0, -1.0) * Matrix::scaling(0.25, 0.25, 0.25)));
 
 	let mut edge = Cylinder::new();
-	edge.material.color = Color::RED;
-	edge.material.ambient = 0.3;
-	edge.material.diffuse = 0.5;
-	edge.material.specular = 0.2;
+	let base_edge = Color::RED;
+	edge.material.ambient = base_edge * 0.3;
+	edge.material.diffuse = base_edge * 0.5;
+	edge.material.specular = Color::new(0.2, 0.2, 0.2);
 	edge.material.shininess = 100.0;
 	edge.casts_shadow = true;
 	edge.set_inherit_material(true);

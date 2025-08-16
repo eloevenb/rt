@@ -50,7 +50,7 @@ pub trait Parser<Input, Output> {
     fn parse_content(&self, content: &str) -> Result<Output, Self::Error>;
     
     /// Validate the parsed output
-    fn validate(&self, output: &Output) -> Result<(), Self::Error> {
+    fn validate(&self, _output: &Output) -> Result<(), Self::Error> {
         // Default implementation does nothing
         Ok(())
     }

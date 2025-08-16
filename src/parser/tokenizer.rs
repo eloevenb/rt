@@ -217,21 +217,15 @@ impl Tokenizer<CommonToken> for CommonTokenizer {
 // ----- Cursor utilities -----
 
 #[derive(Clone)]
-struct Cursor<'a> {
-    src: &'a str,
+struct Cursor {
     chars: Vec<char>,
     i: usize, // index into chars
     pos: Position,
 }
 
-impl<'a> Cursor<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            src,
-            chars: src.chars().collect(),
-            i: 0,
-            pos: Position::start(),
-        }
+impl Cursor {
+    fn new(src: &str) -> Self {
+        Self { chars: src.chars().collect(), i: 0, pos: Position::start() }
     }
 
     fn is_eof(&self) -> bool {
@@ -275,8 +269,8 @@ impl<'a> Cursor<'a> {
     {
         let mut out = String::new();
         if include_first {
-            if let Some(c) = self.current() {
-                if pred(c) {
+            if let Some(cc) = self.current() {
+                if pred(cc) {
                     out.push(self.consume_char());
                 }
             }
@@ -293,9 +287,7 @@ impl<'a> Cursor<'a> {
     fn consume_to_eol(&mut self, include_first: bool) -> String {
         let mut out = String::new();
         if include_first {
-            if let Some(c) = self.current() {
-                out.push(self.consume_char());
-            }
+            if self.current().is_some() { out.push(self.consume_char()); }
         }
         while let Some(c) = self.current() {
             if c == '\n' {
@@ -490,6 +482,7 @@ mod tests {
         CommonTokenizer::new().tokenize(input)
     }
 
+    #[allow(dead_code)]
     fn toks_with_opts(input: &str, opts: TokenizeOptions) -> Result<Vec<CommonToken>, ParseError> {
         CommonTokenizer::with_options(opts).tokenize(input)
     }

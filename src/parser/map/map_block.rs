@@ -99,8 +99,14 @@ impl<'a> BlockReader<'a> {
                 }
 
                 let key = k.clone();
-                if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Equals) | Some(CommonToken::Colon)) {
+                if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Equals)) {
                     self.i += 1;
+                } else if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Colon)) {
+                    return Err(ParseError::UnexpectedToken {
+                        expected: "'='".into(),
+                        found: ":".into(),
+                        position: self.peek().map(|(_, p)| p.offset).unwrap_or(pos.offset),
+                    });
                 }
 
                 let value = self.read_value()?;
@@ -162,21 +168,16 @@ impl<'a> BlockReader<'a> {
                 // Array: [ v, v, v ]
                 let mut vals = Vec::new();
                 loop {
-                    match self.peek().map(|(t, _)| t.clone()) {
-                        Some(CommonToken::RightBracket) => {
-                            self.i += 1;
-                            break;
-                        }
-                        Some(_) => {
-                            let v = self.read_value()?;
-                            vals.push(v);
-                            // optional comma
-                            if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Comma)) {
-                                self.i += 1;
+                    if let Some((t,_)) = self.tokens.get(self.i) {
+                        match t.clone() {
+                            CommonToken::RightBracket => { self.i += 1; break; }
+                            _ => {
+                                let v = self.read_value()?;
+                                vals.push(v);
+                                if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Comma)) { self.i += 1; }
                             }
                         }
-                        None => return Err(ParseError::UnexpectedEof),
-                    }
+                    } else { return Err(ParseError::UnexpectedEof); }
                 }
                 Ok(AttrValue::Array(vals))
             }
@@ -205,7 +206,7 @@ mod tests {
 
     #[test]
     fn reads_simple_attributes_and_end() {
-        let tokens = tokenize("{ width = 800; height: 600 }");
+    let tokens = tokenize("{ width = 800; height = 600 }");
         // Start index is after '{'
         let mut i = 0;
         // find '{'

@@ -103,6 +103,11 @@ impl Mul<f64> for Color {
 	}
 }
 
+impl Mul<Color> for f64 {
+	type Output = Color;
+	fn mul(self, c: Color) -> Color { c * self }
+}
+
 impl PartialEq for Color {
 	fn eq(&self, other: &Self) -> bool {
 		Color::approx_eq(self.red(), other.red()) &&
