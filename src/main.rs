@@ -5,10 +5,10 @@ use rt::canvas::Canvas;
 use rt::color::Color;
 use rt::config::CliArgs;
 use rt::light::PointLight;
-use rt::parser::map_parser::MapParser;
 use rt::matrix::Matrix;
 use rt::objects::Object;
 use rt::objects::plane::Plane;
+use rt::parser::map::MapParser;
 use rt::patterns::{checker::CheckerPattern, solid::SolidPattern};
 use rt::tuple::Tuple;
 use rt::world::World;
@@ -96,9 +96,10 @@ fn initialize_world(_args: &CliArgs) -> World {
     // Add a simple sphere
     let mut sphere = rt::objects::sphere::Sphere::new();
     sphere.set_transform(&Matrix::translation(0.0, 1.0, 0.0));
-    sphere.material.color = Color::new(1.0, 0.2, 1.0);
-    sphere.material.diffuse = 0.7;
-    sphere.material.specular = 0.3;
+    let base = Color::new(1.0, 0.2, 1.0);
+    sphere.material.ambient = base * 0.1;
+    sphere.material.diffuse = base * 0.7;
+    sphere.material.specular = Color::new(0.3, 0.3, 0.3);
     world.add_object(Box::new(sphere));
 
     // Add lighting
@@ -233,11 +234,14 @@ fn main() {
     
     // Load scene from map file if provided, otherwise use default scene
     let (world, camera) = if let Some(map_path) = &args.map_path {
-        match load_scene_from_map(map_path, &args) {
-            Ok((w, c)) => (w, c),
+        match MapParser::new().parse_file(map_path) {
+            Ok(parsed) => {
+                // Use camera and world from the map
+                (parsed.world, parsed.camera)
+            }
             Err(e) => {
-                eprintln!("Error loading map file: {}", e);
-                eprintln!("Using default scene instead");
+                eprintln!("Error loading map file '{}': {}", map_path, e);
+                eprintln!("Falling back to default scene.");
                 let world = initialize_world(&args);
                 let camera = Camera::with_transform(
                     args.width,
@@ -311,7 +315,7 @@ fn main() {
     fs::write(&args.output, ppm).unwrap();
     eprintln!("Output written to {}", args.output);
 }
-
+/* 
 fn load_scene_from_map(map_path: &str, args: &CliArgs) -> Result<(World, Camera), String> {
     let parser = MapParser::new();
     let config = parser.parse_file(map_path)?;
@@ -337,4 +341,4 @@ fn load_scene_from_map(map_path: &str, args: &CliArgs) -> Result<(World, Camera)
     };
     
     Ok((world, camera))
-}
+}*/

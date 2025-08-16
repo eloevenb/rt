@@ -48,15 +48,16 @@ impl World {
     pub fn default() -> Self {
         let mut world = Self::new();
 		let mut s1 = Sphere::new();
-		let mut m = Material::new();
+	let mut m = Material::new();
 		let point_light = PointLight::new(
 			Tuple::new_point(-10.0, 10.0, -10.0),
 			Color::new(1.0, 1.0, 1.0)
 		);
 		
-		m.color = Color::new(0.8, 1.0, 0.6);
-		m.diffuse = 0.7;
-		m.specular = 0.2;
+	let base = Color::new(0.8, 1.0, 0.6);
+	m.ambient = base * 0.1;
+	m.diffuse = base * 0.7;
+	m.specular = Color::new(0.2, 0.2, 0.2);
 		s1.set_material(m);
 		world.add_object(Box::new(s1));
 		let mut s2 = Sphere::new();
@@ -121,7 +122,7 @@ impl World {
 
 	pub fn reflected_color(&self, comps: &Computations, remaining: usize) -> Color {
 		let material = comps.object.get_material();
-		if material.reflective == 0.0 || remaining == 0 {
+	if material.reflective == 0.0 || remaining == 0 {
 			Color::BLACK
 		} else {
 			let reflect_ray = Ray::new(comps.over_point.clone(), comps.reflectv.clone());
@@ -132,7 +133,7 @@ impl World {
 
 	pub fn refracted_color(&self, comps: &Computations, remaining: usize) -> Color {
 		let material = comps.object.get_material();
-		if material.transparency == 0.0 || remaining == 0 {
+	if material.transparency == 0.0 || remaining == 0 {
 			Color::BLACK
 		} else {
 			let n_ratio = comps.n1 / comps.n2;
