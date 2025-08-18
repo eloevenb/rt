@@ -130,12 +130,17 @@ pub struct MapStateMachine {
 
 impl Default for MapStateMachine {
     fn default() -> Self {
-        Self { state: MapState::Root, stack: Vec::new() }
+        Self {
+            state: MapState::Root,
+            stack: Vec::new(),
+        }
     }
 }
 
 impl MapStateMachine {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     #[inline]
     fn push(&mut self, s: MapState) {
@@ -167,19 +172,21 @@ impl MapStateMachine {
             MapState::In(Pattern) => matches!(child, PatternKind(_)),
             // pattern kind blocks can contain nested pattern kinds (subpatterns)
             MapState::In(PatternKind(_)) => matches!(child, PatternKind(_)),
-            MapState::In(Objects) => matches!(child,
-                Group | Object
-                | Primitive(PrimitiveKind::Sphere)
-                | Primitive(PrimitiveKind::Plane)
-                | Primitive(PrimitiveKind::Cylinder)
-                | Primitive(PrimitiveKind::Cone)
-                | Primitive(PrimitiveKind::Cube)
-                | Primitive(PrimitiveKind::SmoothTriangle)
-                | Primitive(PrimitiveKind::Triangle)
-                | Primitive(PrimitiveKind::Obj)
+            MapState::In(Objects) => matches!(
+                child,
+                Group
+                    | Object
+                    | Primitive(PrimitiveKind::Sphere)
+                    | Primitive(PrimitiveKind::Plane)
+                    | Primitive(PrimitiveKind::Cylinder)
+                    | Primitive(PrimitiveKind::Cone)
+                    | Primitive(PrimitiveKind::Cube)
+                    | Primitive(PrimitiveKind::SmoothTriangle)
+                    | Primitive(PrimitiveKind::Triangle)
+                    | Primitive(PrimitiveKind::Obj)
             ),
             MapState::In(Group) => matches!(child, Objects),
-            MapState::In(Object) => false, // attributes only
+            MapState::In(Object) => false,       // attributes only
             MapState::In(Primitive(_)) => false, // attributes only
         }
     }
@@ -203,8 +210,13 @@ impl StateMachine for MapStateMachine {
                     Ok(())
                 } else {
                     match self.state {
-                        MapState::Root => Err(MapStateError::UnexpectedBlockAtRoot { found: kind.clone() }),
-                        _ => Err(MapStateError::UnexpectedChild { parent: self.state.clone(), child: kind.clone() }),
+                        MapState::Root => Err(MapStateError::UnexpectedBlockAtRoot {
+                            found: kind.clone(),
+                        }),
+                        _ => Err(MapStateError::UnexpectedChild {
+                            parent: self.state.clone(),
+                            child: kind.clone(),
+                        }),
                     }
                 }
             }
@@ -245,34 +257,49 @@ mod tests {
     #[test]
     fn root_allows_only_top_blocks() {
         let mut sm = MapStateMachine::new();
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Camera)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Camera))
+            .is_ok());
         // close camera
         assert!(sm.transition(&MapEvent::BlockEnd).is_ok());
 
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Lights)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Lights))
+            .is_ok());
         assert!(sm.transition(&MapEvent::BlockEnd).is_ok());
 
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Materials)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Materials))
+            .is_ok());
         assert!(sm.transition(&MapEvent::BlockEnd).is_ok());
 
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Objects)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Objects))
+            .is_ok());
         assert!(sm.transition(&MapEvent::BlockEnd).is_ok());
 
         // Not allowed: starting a Light at root
-        let err = sm.transition(&MapEvent::BlockStart(BlockKind::Light)).unwrap_err();
+        let err = sm
+            .transition(&MapEvent::BlockStart(BlockKind::Light))
+            .unwrap_err();
         assert!(matches!(err, MapStateError::UnexpectedBlockAtRoot { .. }));
     }
 
     #[test]
     fn lights_contain_light_blocks_only() {
         let mut sm = MapStateMachine::new();
-        sm.transition(&MapEvent::BlockStart(BlockKind::Lights)).unwrap();
+        sm.transition(&MapEvent::BlockStart(BlockKind::Lights))
+            .unwrap();
 
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Light)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Light))
+            .is_ok());
         sm.transition(&MapEvent::BlockEnd).unwrap();
 
         // Pattern inside lights is invalid
-        let err = sm.transition(&MapEvent::BlockStart(BlockKind::Pattern)).unwrap_err();
+        let err = sm
+            .transition(&MapEvent::BlockStart(BlockKind::Pattern))
+            .unwrap_err();
         assert!(matches!(err, MapStateError::UnexpectedChild { .. }));
 
         sm.transition(&MapEvent::BlockEnd).unwrap(); // close lights
@@ -281,18 +308,31 @@ mod tests {
     #[test]
     fn materials_contain_material_then_pattern() {
         let mut sm = MapStateMachine::new();
-        sm.transition(&MapEvent::BlockStart(BlockKind::Materials)).unwrap();
+        sm.transition(&MapEvent::BlockStart(BlockKind::Materials))
+            .unwrap();
 
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Material)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Material))
+            .is_ok());
         // pattern allowed inside a material
-    assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Pattern)).is_ok());
-    // inside pattern -> pattern kind allowed
-    assert!(sm.transition(&MapEvent::BlockStart(BlockKind::PatternKind(PatternKind::Solid))).is_ok());
-    // pattern kind can contain nested pattern kinds (for composite)
-    assert!(sm.transition(&MapEvent::BlockStart(BlockKind::PatternKind(PatternKind::Stripe))).is_ok());
-    sm.transition(&MapEvent::BlockEnd).unwrap(); // close nested pattern kind
-    sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern kind
-    sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Pattern))
+            .is_ok());
+        // inside pattern -> pattern kind allowed
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::PatternKind(
+                PatternKind::Solid
+            )))
+            .is_ok());
+        // pattern kind can contain nested pattern kinds (for composite)
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::PatternKind(
+                PatternKind::Stripe
+            )))
+            .is_ok());
+        sm.transition(&MapEvent::BlockEnd).unwrap(); // close nested pattern kind
+        sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern kind
+        sm.transition(&MapEvent::BlockEnd).unwrap(); // close pattern
         sm.transition(&MapEvent::BlockEnd).unwrap(); // close material
         sm.transition(&MapEvent::BlockEnd).unwrap(); // close materials
     }
@@ -300,27 +340,46 @@ mod tests {
     #[test]
     fn objects_allow_group_object_and_primitives() {
         let mut sm = MapStateMachine::new();
-        sm.transition(&MapEvent::BlockStart(BlockKind::Objects)).unwrap();
+        sm.transition(&MapEvent::BlockStart(BlockKind::Objects))
+            .unwrap();
 
         // object
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Object)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Object))
+            .is_ok());
         sm.transition(&MapEvent::BlockEnd).unwrap();
 
         // group with nested objects
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Group)).is_ok());
-        let err = sm.transition(&MapEvent::BlockStart(BlockKind::Primitive(PrimitiveKind::Sphere))).unwrap_err();
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Group))
+            .is_ok());
+        let err = sm
+            .transition(&MapEvent::BlockStart(BlockKind::Primitive(
+                PrimitiveKind::Sphere,
+            )))
+            .unwrap_err();
         assert!(matches!(err, MapStateError::UnexpectedChild { .. }));
 
         // group -> objects is allowed
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Objects)).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Objects))
+            .is_ok());
         // nested objects -> primitive allowed
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Primitive(PrimitiveKind::Sphere))).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Primitive(
+                PrimitiveKind::Sphere
+            )))
+            .is_ok());
         sm.transition(&MapEvent::BlockEnd).unwrap(); // primitive
         sm.transition(&MapEvent::BlockEnd).unwrap(); // nested objects
         sm.transition(&MapEvent::BlockEnd).unwrap(); // group
 
         // primitives at top-level objects
-        assert!(sm.transition(&MapEvent::BlockStart(BlockKind::Primitive(PrimitiveKind::Triangle))).is_ok());
+        assert!(sm
+            .transition(&MapEvent::BlockStart(BlockKind::Primitive(
+                PrimitiveKind::Triangle
+            )))
+            .is_ok());
         sm.transition(&MapEvent::BlockEnd).unwrap();
 
         sm.transition(&MapEvent::BlockEnd).unwrap(); // close objects

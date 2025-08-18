@@ -1,9 +1,9 @@
 use crate::camera::Camera;
-use crate::parser::{CommonToken, ParseError, ParseResult, Position};
-use crate::parser::{CommonTokenizer, TokenizeOptions};
 use crate::parser::map::{
     BlockKind, CameraBlock, LightsBlock, MapEvent, MapStateMachine, MaterialsBlock, ObjectsBlock,
 };
+use crate::parser::{CommonToken, ParseError, ParseResult, Position};
+use crate::parser::{CommonTokenizer, TokenizeOptions};
 use crate::world::World;
 // import mapstateMachine trait
 use crate::parser::traits::*;
@@ -40,11 +40,33 @@ impl MapParser {
         opts.keep_comments = false;
         opts.keep_whitespace = false;
         for kw in [
-            "camera", "lights", "materials", "objects",
-            "light", "material", "pattern", "group", "object",
-            "sphere", "plane", "cylinder", "cone", "cube", "smooth_triangle", "triangle", "obj",
+            "camera",
+            "lights",
+            "materials",
+            "objects",
+            "light",
+            "material",
+            "pattern",
+            "group",
+            "object",
+            "sphere",
+            "plane",
+            "cylinder",
+            "cone",
+            "cube",
+            "smooth_triangle",
+            "triangle",
+            "obj",
             // pattern kinds
-            "solid", "stripe", "gradient", "ring", "checker", "radial_gradient", "blended", "perlin_noise", "outline",
+            "solid",
+            "stripe",
+            "gradient",
+            "ring",
+            "checker",
+            "radial_gradient",
+            "blended",
+            "perlin_noise",
+            "outline",
         ] {
             opts.keywords.insert(kw.to_string());
         }
@@ -55,10 +77,10 @@ impl MapParser {
         let mut sm = MapStateMachine::new();
         let mut i = 0usize;
 
-    let mut camera: Option<Camera> = None;
-    let mut world = World::new();
-    let mut materials: HashMap<String, crate::material::Material> = HashMap::new();
-    let mut obj_references: Vec<ObjExternalRefs> = Vec::new();
+        let mut camera: Option<Camera> = None;
+        let mut world = World::new();
+        let mut materials: HashMap<String, crate::material::Material> = HashMap::new();
+        let mut obj_references: Vec<ObjExternalRefs> = Vec::new();
 
         // Helper to seek a left brace after a block keyword
         fn expect_left_brace(tokens: &[(CommonToken, Position)], idx: usize) -> ParseResult<usize> {
@@ -120,16 +142,21 @@ impl MapParser {
                                 continue;
                             }
                             BlockKind::Objects => {
-                let (objs, refs, end_i) = ObjectsBlock::parse_block(&tokens, i, &materials)?;
+                                let (objs, refs, end_i) =
+                                    ObjectsBlock::parse_block(&tokens, i, &materials)?;
                                 world.objects.extend(objs);
-                obj_references.extend(refs);
+                                obj_references.extend(refs);
                                 i = end_i;
                                 sm.transition(&MapEvent::BlockEnd)
                                     .map_err(|e| ParseError::Custom(format!("{e}")))?;
                                 continue;
                             }
                             // For now, other blocks are not implemented
-                            other => return Err(ParseError::Custom(format!("Block '{other:?}' not implemented yet"))),
+                            other => {
+                                return Err(ParseError::Custom(format!(
+                                    "Block '{other:?}' not implemented yet"
+                                )))
+                            }
                         }
                     } else {
                         // Not a block start; skip it
@@ -154,19 +181,25 @@ impl MapParser {
         }
 
         if !sm.is_final_state() {
-            return Err(ParseError::Custom("Unclosed block(s) at end of file".into()));
+            return Err(ParseError::Custom(
+                "Unclosed block(s) at end of file".into(),
+            ));
         }
 
         let camera = camera.ok_or_else(|| ParseError::MissingProperty("camera".into()))?;
-		
 
-    Ok(ParsedMap { camera, world, materials, obj_references })
+        Ok(ParsedMap {
+            camera,
+            world,
+            materials,
+            obj_references,
+        })
     }
 
     /// Parse from a file path.
     pub fn parse_file(&self, path: &str) -> ParseResult<ParsedMap> {
-        let content = std::fs::read_to_string(path)
-            .map_err(|e| ParseError::IoError(e.to_string()))?;
+        let content =
+            std::fs::read_to_string(path).map_err(|e| ParseError::IoError(e.to_string()))?;
         self.parse_content(&content)
     }
 }
@@ -174,9 +207,9 @@ impl MapParser {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::f64::consts::FRAC_PI_2;
     use crate::matrix::Matrix;
     use crate::tuple::Tuple;
+    use std::f64::consts::FRAC_PI_2;
 
     #[test]
     fn parses_camera_block_only() {
@@ -228,7 +261,10 @@ mod tests {
 
         let parsed = MapParser::new().parse_content(input).unwrap();
         assert_eq!(parsed.world.lights.len(), 2);
-        assert_eq!(parsed.world.lights[0].position, Tuple::new_point(0.0, 1.0, 0.0));
+        assert_eq!(
+            parsed.world.lights[0].position,
+            Tuple::new_point(0.0, 1.0, 0.0)
+        );
     }
 
     #[test]
@@ -268,18 +304,27 @@ mod tests {
         "#;
 
         let parsed = MapParser::new().parse_content(input).unwrap();
-    // Expect 4 objects total (3 primitives + 1 group)
-    assert_eq!(parsed.world.objects.len(), 4);
+        // Expect 4 objects total (3 primitives + 1 group)
+        assert_eq!(parsed.world.objects.len(), 4);
 
         // Check one object uses a red solid pattern (approximate material assignment)
         use crate::color::Color;
         let any_match = parsed.world.objects.iter().any(|o| {
-            o.get_material().pattern.as_ref().map(|p| p.pattern_at(&Tuple::new_point(0.0,0.0,0.0)) == Color::RED).unwrap_or(false)
+            o.get_material()
+                .pattern
+                .as_ref()
+                .map(|p| p.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)) == Color::RED)
+                .unwrap_or(false)
         });
         assert!(any_match);
 
         // Group should be present and have children 2 (sphere + triangle)
-        let groups: Vec<_> = parsed.world.objects.iter().filter(|o| o.is_group()).collect();
+        let groups: Vec<_> = parsed
+            .world
+            .objects
+            .iter()
+            .filter(|o| o.is_group())
+            .collect();
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].get_children().len(), 2);
 
@@ -360,7 +405,10 @@ mod tests {
             // Transform should be scaling(0.5,1,1)
             assert_eq!(p.get_transform(), &Matrix::scaling(0.5, 1.0, 1.0));
             // Behavior alternates in x
-            assert_eq!(p.pattern_at(&Tuple::new_point(0.25, 0.0, 0.0)), Color::WHITE);
+            assert_eq!(
+                p.pattern_at(&Tuple::new_point(0.25, 0.0, 0.0)),
+                Color::WHITE
+            );
             assert_eq!(p.pattern_at(&Tuple::new_point(1.1, 0.0, 0.0)), Color::BLACK);
         }
 
@@ -370,7 +418,11 @@ mod tests {
             let p = m.pattern.as_ref().unwrap();
             assert_eq!(p.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::RED);
             let mid = p.pattern_at(&Tuple::new_point(0.5, 0.0, 0.0));
-            assert!((mid.red() - 0.5).abs() < 1e-9 && (mid.green() - 0.5).abs() < 1e-9 && (mid.blue() - 0.0).abs() < 1e-9);
+            assert!(
+                (mid.red() - 0.5).abs() < 1e-9
+                    && (mid.green() - 0.5).abs() < 1e-9
+                    && (mid.blue() - 0.0).abs() < 1e-9
+            );
         }
 
         // Ring
@@ -386,7 +438,10 @@ mod tests {
             let m = parsed.materials.get("mat_checker").unwrap();
             let p = m.pattern.as_ref().unwrap();
             assert_eq!(p.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::WHITE);
-            assert_eq!(p.pattern_at(&Tuple::new_point(1.01, 0.0, 0.0)), Color::BLACK);
+            assert_eq!(
+                p.pattern_at(&Tuple::new_point(1.01, 0.0, 0.0)),
+                Color::BLACK
+            );
         }
 
         // Radial gradient (basic spot check)
@@ -401,7 +456,11 @@ mod tests {
             let m = parsed.materials.get("mat_blended").unwrap();
             let p = m.pattern.as_ref().unwrap();
             let c = p.pattern_at(&Tuple::new_point(0.3, 0.0, 0.7));
-            assert!((c.red() - 0.5).abs() < 1e-9 && (c.green() - 0.0).abs() < 1e-9 && (c.blue() - 0.5).abs() < 1e-9);
+            assert!(
+                (c.red() - 0.5).abs() < 1e-9
+                    && (c.green() - 0.0).abs() < 1e-9
+                    && (c.blue() - 0.5).abs() < 1e-9
+            );
         }
 
         // Perlin noise with frequency 0.0 -> same as inner solid green
@@ -416,7 +475,10 @@ mod tests {
         {
             let m = parsed.materials.get("mat_outline").unwrap();
             let p = m.pattern.as_ref().unwrap();
-            assert_eq!(p.pattern_at(&Tuple::new_point(0.05, 0.0, 0.0)), Color::WHITE);
+            assert_eq!(
+                p.pattern_at(&Tuple::new_point(0.05, 0.0, 0.0)),
+                Color::WHITE
+            );
             assert_eq!(p.pattern_at(&Tuple::new_point(0.3, 0.0, 0.0)), Color::BLUE);
         }
 
@@ -473,12 +535,16 @@ mod tests {
         let mut leaf_count = 0usize;
         fn count_leaves(o: &Box<dyn crate::objects::Object>, acc: &mut usize) {
             if o.is_group() {
-                for ch in o.get_children() { count_leaves(&ch, acc); }
+                for ch in o.get_children() {
+                    count_leaves(&ch, acc);
+                }
             } else {
                 *acc += 1;
             }
         }
-        for o in &parsed.world.objects { count_leaves(o, &mut leaf_count); }
+        for o in &parsed.world.objects {
+            count_leaves(o, &mut leaf_count);
+        }
         assert_eq!(leaf_count, 2);
 
         // Collected references include mtllib and used material name

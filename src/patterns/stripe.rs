@@ -1,7 +1,7 @@
-use crate::tuple::Tuple;
 use crate::color::Color;
 use crate::matrix::Matrix;
 use crate::patterns::Pattern;
+use crate::tuple::Tuple;
 
 #[derive(Debug)]
 pub struct StripePattern {
@@ -20,18 +20,18 @@ impl StripePattern {
     }
 
     pub fn new_with_transform(a: Box<dyn Pattern>, b: Box<dyn Pattern>, transform: Matrix) -> Self {
-        Self {
-            a,
-            b,
-            transform,
-        }
+        Self { a, b, transform }
     }
 }
 
 impl Clone for StripePattern {
-	fn clone(&self) -> Self {
-		Self { a: self.a.clone_box(), b: self.b.clone_box(), transform: self.transform.clone() }
-	}
+    fn clone(&self) -> Self {
+        Self {
+            a: self.a.clone_box(),
+            b: self.b.clone_box(),
+            transform: self.transform.clone(),
+        }
+    }
 }
 
 impl Pattern for StripePattern {
@@ -59,34 +59,79 @@ impl Pattern for StripePattern {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tuple::Tuple;
     use crate::color::Color;
-	use crate::patterns::solid::SolidPattern;
+    use crate::patterns::solid::SolidPattern;
+    use crate::tuple::Tuple;
 
     #[test]
-	fn test_stripe_pattern_constant_in_y() {
-		let pattern = StripePattern::new(Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))), Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 1.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 2.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-	}
+    fn test_stripe_pattern_constant_in_y() {
+        let pattern = StripePattern::new(
+            Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))),
+            Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))),
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 1.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 2.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+    }
 
-	#[test]
-	fn test_stripe_pattern_constant_in_z() {
-		let pattern = StripePattern::new(Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))), Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 1.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 2.0)), Color::new(1.0, 1.0, 1.0));
-	}
-	
-	#[test]
-	fn test_stripe_pattern_alternates_in_x() {
-		let pattern = StripePattern::new(Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))), Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(0.9, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(1.0, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(-0.1, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(-1.0, 0.0, 0.0)), Color::new(0.0, 0.0, 0.0));
-		assert_eq!(pattern.pattern_at(&Tuple::new_point(-1.1, 0.0, 0.0)), Color::new(1.0, 1.0, 1.0));
-	}
+    #[test]
+    fn test_stripe_pattern_constant_in_z() {
+        let pattern = StripePattern::new(
+            Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))),
+            Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))),
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 1.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 2.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+    }
+
+    #[test]
+    fn test_stripe_pattern_alternates_in_x() {
+        let pattern = StripePattern::new(
+            Box::new(SolidPattern::new(Color::new(1.0, 1.0, 1.0))),
+            Box::new(SolidPattern::new(Color::new(0.0, 0.0, 0.0))),
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.0, 0.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(0.9, 0.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(1.0, 0.0, 0.0)),
+            Color::new(0.0, 0.0, 0.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(-0.1, 0.0, 0.0)),
+            Color::new(0.0, 0.0, 0.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(-1.0, 0.0, 0.0)),
+            Color::new(0.0, 0.0, 0.0)
+        );
+        assert_eq!(
+            pattern.pattern_at(&Tuple::new_point(-1.1, 0.0, 0.0)),
+            Color::new(1.0, 1.0, 1.0)
+        );
+    }
 }

@@ -1,8 +1,8 @@
 use crate::camera::Camera;
 use crate::matrix::Matrix;
-use crate::parser::{ParseError, ParseResult, Position};
-use crate::parser::map::{AttrItem, AttrValue, BlockReader, MapBlock};
 use crate::parser::map::BlockKind;
+use crate::parser::map::{AttrItem, AttrValue, BlockReader, MapBlock};
+use crate::parser::{ParseError, ParseResult, Position};
 use crate::tuple::Tuple;
 
 #[derive(Debug, Default)]
@@ -62,13 +62,20 @@ impl CameraBlock {
         }
     }
 
-    pub fn parse_block(tokens: &[(crate::parser::CommonToken, Position)], start_index: usize) -> ParseResult<(Camera, usize)> {
+    pub fn parse_block(
+        tokens: &[(crate::parser::CommonToken, Position)],
+        start_index: usize,
+    ) -> ParseResult<(Camera, usize)> {
         let mut rdr = BlockReader::new(tokens, start_index);
         let mut blk = CameraBlock::new();
 
         loop {
             match rdr.next_item()? {
-                AttrItem::Attribute { key, value, key_pos } => {
+                AttrItem::Attribute {
+                    key,
+                    value,
+                    key_pos,
+                } => {
                     blk.on_attribute(&key, value, key_pos)?;
                 }
                 AttrItem::SubBlockStart { kind, pos } => {
@@ -130,18 +137,36 @@ impl MapBlock for CameraBlock {
     }
 
     fn finish(self) -> ParseResult<Self::Output> {
-        let width = self.width.ok_or_else(|| ParseError::MissingProperty("width".into()))?;
-        let height = self.height.ok_or_else(|| ParseError::MissingProperty("height".into()))?;
-        let fov = self.fov.ok_or_else(|| ParseError::MissingProperty("fov".into()))?;
-        let from = self.from.ok_or_else(|| ParseError::MissingProperty("from".into()))?;
-        let to = self.to.ok_or_else(|| ParseError::MissingProperty("to".into()))?;
-        let up = self.up.ok_or_else(|| ParseError::MissingProperty("up".into()))?;
+        let width = self
+            .width
+            .ok_or_else(|| ParseError::MissingProperty("width".into()))?;
+        let height = self
+            .height
+            .ok_or_else(|| ParseError::MissingProperty("height".into()))?;
+        let fov = self
+            .fov
+            .ok_or_else(|| ParseError::MissingProperty("fov".into()))?;
+        let from = self
+            .from
+            .ok_or_else(|| ParseError::MissingProperty("from".into()))?;
+        let to = self
+            .to
+            .ok_or_else(|| ParseError::MissingProperty("to".into()))?;
+        let up = self
+            .up
+            .ok_or_else(|| ParseError::MissingProperty("up".into()))?;
         let max_reflections = self
             .max_reflections
             .ok_or_else(|| ParseError::MissingProperty("max_reflections".into()))?;
 
         let transform = Matrix::view_transform(&from, &to, &up);
-        Ok(Camera::with_transform(width, height, fov, transform, max_reflections))
+        Ok(Camera::with_transform(
+            width,
+            height,
+            fov,
+            transform,
+            max_reflections,
+        ))
     }
 }
 

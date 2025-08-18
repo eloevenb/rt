@@ -118,8 +118,11 @@ impl CommonTokenizer {
             }
 
             // Numbers: try to parse first so that '.' can belong to a float (e.g., 0.5 or .5)
-            if is_number_start(cursor.current(), cursor.peek(), self.opts.numbers_starting_with_dot)
-            {
+            if is_number_start(
+                cursor.current(),
+                cursor.peek(),
+                self.opts.numbers_starting_with_dot,
+            ) {
                 let num_lex = cursor.consume_number();
                 match parse_number_token(&num_lex) {
                     Ok(tok) => {
@@ -225,7 +228,11 @@ struct Cursor {
 
 impl Cursor {
     fn new(src: &str) -> Self {
-        Self { chars: src.chars().collect(), i: 0, pos: Position::start() }
+        Self {
+            chars: src.chars().collect(),
+            i: 0,
+            pos: Position::start(),
+        }
     }
 
     fn is_eof(&self) -> bool {
@@ -287,7 +294,9 @@ impl Cursor {
     fn consume_to_eol(&mut self, include_first: bool) -> String {
         let mut out = String::new();
         if include_first {
-            if self.current().is_some() { out.push(self.consume_char()); }
+            if self.current().is_some() {
+                out.push(self.consume_char());
+            }
         }
         while let Some(c) = self.current() {
             if c == '\n' {
@@ -422,7 +431,10 @@ impl Cursor {
             if is_whitespace(c) {
                 break;
             }
-            if matches!(c, '{' | '}' | '[' | ']' | '(' | ')' | '=' | ',' | ';' | ':' | '.') {
+            if matches!(
+                c,
+                '{' | '}' | '[' | ']' | '(' | ')' | '=' | ',' | ';' | ':' | '.'
+            ) {
                 break;
             }
             // Stop if start of comment
@@ -475,8 +487,8 @@ fn parse_number_token(lex: &str) -> ParseResult<CommonToken> {
 #[cfg(test)]
 mod tests {
     use super::{CommonTokenizer, TokenizeOptions};
-    use crate::parser::{CommonToken, ParseError};
-    use crate::parser::Tokenizer; // <-- bring trait into scope
+    use crate::parser::Tokenizer;
+    use crate::parser::{CommonToken, ParseError}; // <-- bring trait into scope
 
     fn toks(input: &str) -> Result<Vec<CommonToken>, ParseError> {
         CommonTokenizer::new().tokenize(input)
@@ -548,12 +560,17 @@ mod tests {
         opts.keep_comments = true;
 
         let t = CommonTokenizer::with_options(opts);
-        let ts = t.tokenize("# hello\n// world\n/* block\ncomment */ id").unwrap();
+        let ts = t
+            .tokenize("# hello\n// world\n/* block\ncomment */ id")
+            .unwrap();
 
         // Expect: Comment("hello"), Comment(" world"), Comment(" block\ncomment "), Identifier("id"), Eof
         assert_eq!(ts.get(0), Some(&CommonToken::Comment("hello".into())));
         assert_eq!(ts.get(1), Some(&CommonToken::Comment(" world".into()))); // note leading space preserved for //
-        assert_eq!(ts.get(2), Some(&CommonToken::Comment(" block\ncomment ".into())));
+        assert_eq!(
+            ts.get(2),
+            Some(&CommonToken::Comment(" block\ncomment ".into()))
+        );
         assert_eq!(ts.get(3), Some(&CommonToken::Identifier("id".into())));
         assert_eq!(ts.last(), Some(&CommonToken::Eof));
     }
@@ -563,7 +580,9 @@ mod tests {
         let mut opts = TokenizeOptions::default();
         opts.keep_whitespace = true;
 
-        let ts = CommonTokenizer::with_options(opts).tokenize("a  \tb").unwrap();
+        let ts = CommonTokenizer::with_options(opts)
+            .tokenize("a  \tb")
+            .unwrap();
         assert_eq!(
             ts,
             vec![
@@ -600,7 +619,10 @@ mod tests {
     #[test]
     fn emits_eof_at_end() {
         let ts = toks("id").unwrap();
-        assert_eq!(ts, vec![CommonToken::Identifier("id".into()), CommonToken::Eof]);
+        assert_eq!(
+            ts,
+            vec![CommonToken::Identifier("id".into()), CommonToken::Eof]
+        );
     }
 
     #[test]

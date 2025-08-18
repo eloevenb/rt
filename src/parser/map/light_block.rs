@@ -1,8 +1,8 @@
 use crate::color::Color;
 use crate::light::PointLight;
-use crate::parser::{ParseError, ParseResult, Position};
-use crate::parser::map::{AttrItem, AttrValue, BlockReader, MapBlock};
 use crate::parser::map::BlockKind;
+use crate::parser::map::{AttrItem, AttrValue, BlockReader, MapBlock};
+use crate::parser::{ParseError, ParseResult, Position};
 use crate::tuple::Tuple;
 
 #[derive(Debug, Default)]
@@ -12,7 +12,9 @@ pub struct LightBlock {
 }
 
 impl LightBlock {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     fn as_tuple3(key: &str, v: AttrValue, pos: Position) -> ParseResult<(f64, f64, f64)> {
         match v {
@@ -31,13 +33,20 @@ impl LightBlock {
     }
 
     /// Parse a light block starting at the first token after the opening '{'.
-    pub fn parse_block(tokens: &[(crate::parser::CommonToken, Position)], start_index: usize) -> ParseResult<(PointLight, usize)> {
+    pub fn parse_block(
+        tokens: &[(crate::parser::CommonToken, Position)],
+        start_index: usize,
+    ) -> ParseResult<(PointLight, usize)> {
         let mut rdr = BlockReader::new(tokens, start_index);
         let mut blk = LightBlock::new();
 
         loop {
             match rdr.next_item()? {
-                AttrItem::Attribute { key, value, key_pos } => {
+                AttrItem::Attribute {
+                    key,
+                    value,
+                    key_pos,
+                } => {
                     blk.on_attribute(&key, value, key_pos)?;
                 }
                 AttrItem::SubBlockStart { kind, pos } => {
@@ -82,8 +91,12 @@ impl MapBlock for LightBlock {
     }
 
     fn finish(self) -> ParseResult<Self::Output> {
-        let position = self.position.ok_or_else(|| ParseError::MissingProperty("position".into()))?;
-        let intensity = self.intensity.ok_or_else(|| ParseError::MissingProperty("intensity".into()))?;
+        let position = self
+            .position
+            .ok_or_else(|| ParseError::MissingProperty("position".into()))?;
+        let intensity = self
+            .intensity
+            .ok_or_else(|| ParseError::MissingProperty("intensity".into()))?;
         Ok(PointLight::new(position, intensity))
     }
 }
@@ -95,8 +108,11 @@ mod tests {
 
     fn tokenize(input: &str) -> Vec<(CommonToken, Position)> {
         let mut opts = TokenizeOptions::default();
-        opts.keywords.extend(["light"].into_iter().map(str::to_string));
-        CommonTokenizer::with_options(opts).tokenize_with_positions(input).unwrap()
+        opts.keywords
+            .extend(["light"].into_iter().map(str::to_string));
+        CommonTokenizer::with_options(opts)
+            .tokenize_with_positions(input)
+            .unwrap()
     }
 
     #[test]

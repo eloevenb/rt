@@ -8,7 +8,8 @@ pub struct MtlParser;
 
 impl MtlParser {
     pub fn parse_file(path: &str) -> ParseResult<HashMap<String, Material>> {
-        let content = std::fs::read_to_string(path).map_err(|e| ParseError::IoError(e.to_string()))?;
+        let content =
+            std::fs::read_to_string(path).map_err(|e| ParseError::IoError(e.to_string()))?;
         Self::parse_content(&content)
     }
 
@@ -19,7 +20,9 @@ impl MtlParser {
 
         for line in content.lines() {
             let line = line.trim();
-            if line.is_empty() || line.starts_with('#') { continue; }
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
             let mut parts = line.split_whitespace();
             let Some(cmd) = parts.next() else { continue };
             match cmd {
@@ -33,59 +36,78 @@ impl MtlParser {
                         current_mat = Some(Material::new());
                     }
                 }
-        // Ambient color (now stored as Color)
+                // Ambient color (now stored as Color)
                 "Ka" => {
                     if let Some(mat) = current_mat.as_mut() {
-            if let Some((r,g,b)) = parse_rgb(parts) { mat.ambient = Color::new(r, g, b); }
+                        if let Some((r, g, b)) = parse_rgb(parts) {
+                            mat.ambient = Color::new(r, g, b);
+                        }
                     }
                 }
                 // Diffuse color
                 "Kd" => {
                     if let Some(mat) = current_mat.as_mut() {
-						if let Some((r,g,b)) = parse_rgb(parts) { mat.diffuse = Color::new(r, g, b); mat.diffuse = Color::new(r, g, b); }
+                        if let Some((r, g, b)) = parse_rgb(parts) {
+                            mat.diffuse = Color::new(r, g, b);
+                            mat.diffuse = Color::new(r, g, b);
+                        }
                     }
                 }
                 // Specular color (store average as scalar specular)
                 "Ks" => {
                     if let Some(mat) = current_mat.as_mut() {
-            if let Some((r,g,b)) = parse_rgb(parts) { mat.specular = Color::new(r, g, b); }
+                        if let Some((r, g, b)) = parse_rgb(parts) {
+                            mat.specular = Color::new(r, g, b);
+                        }
                     }
                 }
                 // Emissive color
                 "Ke" => {
                     if let Some(mat) = current_mat.as_mut() {
-                        if let Some((r,g,b)) = parse_rgb(parts) { mat.emission = Color::new(r, g, b); }
+                        if let Some((r, g, b)) = parse_rgb(parts) {
+                            mat.emission = Color::new(r, g, b);
+                        }
                     }
                 }
                 // Shininess (0..1000 typically)
                 "Ns" => {
                     if let Some(mat) = current_mat.as_mut() {
-                        if let Some(ns) = parts.next().and_then(|s| s.parse::<f64>().ok()) { mat.shininess = ns; }
+                        if let Some(ns) = parts.next().and_then(|s| s.parse::<f64>().ok()) {
+                            mat.shininess = ns;
+                        }
                     }
                 }
                 // Dissolve (alpha). d=1 fully opaque; d<1 => transparent
                 "d" => {
                     if let Some(mat) = current_mat.as_mut() {
-                        if let Some(d) = parts.next().and_then(|s| s.parse::<f64>().ok()) { mat.transparency = (1.0 - d).clamp(0.0, 1.0); }
+                        if let Some(d) = parts.next().and_then(|s| s.parse::<f64>().ok()) {
+                            mat.transparency = (1.0 - d).clamp(0.0, 1.0);
+                        }
                     }
                 }
                 // Alternative transparency (often Tr = 1 - d)
                 "Tr" => {
                     if let Some(mat) = current_mat.as_mut() {
-                        if let Some(tr) = parts.next().and_then(|s| s.parse::<f64>().ok()) { mat.transparency = tr.clamp(0.0, 1.0); }
+                        if let Some(tr) = parts.next().and_then(|s| s.parse::<f64>().ok()) {
+                            mat.transparency = tr.clamp(0.0, 1.0);
+                        }
                     }
                 }
                 // Index of refraction
                 "Ni" => {
                     if let Some(mat) = current_mat.as_mut() {
-                        if let Some(ni) = parts.next().and_then(|s| s.parse::<f64>().ok()) { mat.refractive_index = ni.max(0.0001); }
+                        if let Some(ni) = parts.next().and_then(|s| s.parse::<f64>().ok()) {
+                            mat.refractive_index = ni.max(0.0001);
+                        }
                     }
                 }
                 // Illumination model (optional heuristic)
                 "illum" => {
                     if let Some(mat) = current_mat.as_mut() {
                         if let Some(model) = parts.next().and_then(|s| s.parse::<i32>().ok()) {
-                            if model >= 5 { mat.reflective = mat.reflective.max(0.2); }
+                            if model >= 5 {
+                                mat.reflective = mat.reflective.max(0.2);
+                            }
                         }
                     }
                 }
@@ -159,11 +181,11 @@ impl MtlParser {
     }
 }
 
-fn parse_rgb<'a>(mut parts: impl Iterator<Item=&'a str>) -> Option<(f64,f64,f64)> {
+fn parse_rgb<'a>(mut parts: impl Iterator<Item = &'a str>) -> Option<(f64, f64, f64)> {
     let r = parts.next()?.parse::<f64>().ok()?;
     let g = parts.next()?.parse::<f64>().ok()?;
     let b = parts.next()?.parse::<f64>().ok()?;
-    Some((r,g,b))
+    Some((r, g, b))
 }
 
 #[cfg(test)]
@@ -176,8 +198,8 @@ mod tests {
         let map = MtlParser::parse_content(mtl).unwrap();
         let m = map.get("red").unwrap();
         assert_eq!(m.diffuse, Color::new(1.0, 0.0, 0.0));
-		assert_eq!(m.ambient, Color::new(0.1, 0.1, 0.1));
-		assert_eq!(m.specular, Color::new(0.5, 0.5, 0.5));
+        assert_eq!(m.ambient, Color::new(0.1, 0.1, 0.1));
+        assert_eq!(m.specular, Color::new(0.5, 0.5, 0.5));
         assert!((m.shininess - 100.0).abs() < 1e-9);
         assert!((m.transparency - 0.2).abs() < 1e-9);
         assert!((m.refractive_index - 1.3).abs() < 1e-9);

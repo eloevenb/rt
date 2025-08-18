@@ -1,8 +1,8 @@
-use crate::parser::{CommonToken, ParseError, ParseResult, Position};
-use crate::parser::map::{AttrItem, BlockReader};
-use crate::parser::map::BlockKind;
-use crate::light::PointLight;
 use super::light_block::LightBlock;
+use crate::light::PointLight;
+use crate::parser::map::BlockKind;
+use crate::parser::map::{AttrItem, BlockReader};
+use crate::parser::{CommonToken, ParseError, ParseResult, Position};
 
 #[derive(Debug, Default)]
 pub struct LightsBlock;
@@ -10,7 +10,10 @@ pub struct LightsBlock;
 impl LightsBlock {
     /// Parse `lights { light { ... } light { ... } }` into a Vec<PointLight>.
     /// `start_index` must point to the first token after the opening '{' of the lights block.
-    pub fn parse_block(tokens: &[(CommonToken, Position)], start_index: usize) -> ParseResult<(Vec<PointLight>, usize)> {
+    pub fn parse_block(
+        tokens: &[(CommonToken, Position)],
+        start_index: usize,
+    ) -> ParseResult<(Vec<PointLight>, usize)> {
         let mut rdr = BlockReader::new(tokens, start_index);
         let mut lights: Vec<PointLight> = Vec::new();
 
@@ -25,10 +28,19 @@ impl LightsBlock {
                         });
                     }
                     // Expect '{' at the current reader index
-                    if !matches!(tokens.get(rdr.index()).map(|t| &t.0), Some(CommonToken::LeftBrace)) {
+                    if !matches!(
+                        tokens.get(rdr.index()).map(|t| &t.0),
+                        Some(CommonToken::LeftBrace)
+                    ) {
                         return Err(ParseError::UnexpectedToken {
                             expected: "'{'".into(),
-                            found: format!("{}", tokens.get(rdr.index()).map(|t| &t.0).unwrap_or(&CommonToken::Eof)),
+                            found: format!(
+                                "{}",
+                                tokens
+                                    .get(rdr.index())
+                                    .map(|t| &t.0)
+                                    .unwrap_or(&CommonToken::Eof)
+                            ),
                             position: tokens.get(rdr.index()).map(|t| t.1.offset).unwrap_or(0),
                         });
                     }
@@ -57,14 +69,17 @@ impl LightsBlock {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parser::{CommonToken, CommonTokenizer, TokenizeOptions};
     use crate::color::Color;
+    use crate::parser::{CommonToken, CommonTokenizer, TokenizeOptions};
     use crate::tuple::Tuple;
 
     fn tokenize(input: &str) -> Vec<(CommonToken, Position)> {
         let mut opts = TokenizeOptions::default();
-        opts.keywords.extend(["lights", "light"].into_iter().map(str::to_string));
-        CommonTokenizer::with_options(opts).tokenize_with_positions(input).unwrap()
+        opts.keywords
+            .extend(["lights", "light"].into_iter().map(str::to_string));
+        CommonTokenizer::with_options(opts)
+            .tokenize_with_positions(input)
+            .unwrap()
     }
 
     #[test]

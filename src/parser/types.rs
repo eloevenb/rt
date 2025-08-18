@@ -5,25 +5,37 @@ use std::fmt;
 pub enum ParseError {
     /// IO errors (file not found, permission denied, etc.)
     IoError(String),
-    
+
     /// Syntax errors in the input
-    SyntaxError { message: String, line: usize, column: usize },
-    
+    SyntaxError {
+        message: String,
+        line: usize,
+        column: usize,
+    },
+
     /// Semantic errors (valid syntax but invalid meaning)
     SemanticError(String),
-    
+
     /// Unexpected token
-    UnexpectedToken { expected: String, found: String, position: usize },
-    
+    UnexpectedToken {
+        expected: String,
+        found: String,
+        position: usize,
+    },
+
     /// Unexpected end of input
     UnexpectedEof,
-    
+
     /// Invalid value for a specific property
-    InvalidValue { property: String, value: String, reason: String },
-    
+    InvalidValue {
+        property: String,
+        value: String,
+        reason: String,
+    },
+
     /// Missing required property
     MissingProperty(String),
-    
+
     /// Custom error with context
     Custom(String),
 }
@@ -32,16 +44,40 @@ impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             ParseError::IoError(msg) => write!(f, "IO Error: {}", msg),
-            ParseError::SyntaxError { message, line, column } => {
-                write!(f, "Syntax Error at line {}, column {}: {}", line, column, message)
+            ParseError::SyntaxError {
+                message,
+                line,
+                column,
+            } => {
+                write!(
+                    f,
+                    "Syntax Error at line {}, column {}: {}",
+                    line, column, message
+                )
             }
             ParseError::SemanticError(msg) => write!(f, "Semantic Error: {}", msg),
-            ParseError::UnexpectedToken { expected, found, position } => {
-                write!(f, "Unexpected token at position {}: expected '{}', found '{}'", position, expected, found)
+            ParseError::UnexpectedToken {
+                expected,
+                found,
+                position,
+            } => {
+                write!(
+                    f,
+                    "Unexpected token at position {}: expected '{}', found '{}'",
+                    position, expected, found
+                )
             }
             ParseError::UnexpectedEof => write!(f, "Unexpected end of file"),
-            ParseError::InvalidValue { property, value, reason } => {
-                write!(f, "Invalid value '{}' for property '{}': {}", value, property, reason)
+            ParseError::InvalidValue {
+                property,
+                value,
+                reason,
+            } => {
+                write!(
+                    f,
+                    "Invalid value '{}' for property '{}': {}",
+                    value, property, reason
+                )
             }
             ParseError::MissingProperty(prop) => write!(f, "Missing required property: {}", prop),
             ParseError::Custom(msg) => write!(f, "{}", msg),
@@ -61,18 +97,22 @@ pub struct Position {
 
 impl Position {
     pub fn new(line: usize, column: usize, offset: usize) -> Self {
-        Self { line, column, offset }
+        Self {
+            line,
+            column,
+            offset,
+        }
     }
-    
+
     pub fn start() -> Self {
         Self::new(1, 1, 0)
     }
-    
+
     pub fn advance_char(&mut self) {
         self.column += 1;
         self.offset += 1;
     }
-    
+
     pub fn advance_line(&mut self) {
         self.line += 1;
         self.column = 1;
@@ -96,12 +136,12 @@ impl ParseContext {
             depth: 0,
         }
     }
-    
+
     pub fn enter_block(&mut self, block_name: String) {
         self.current_block = Some(block_name);
         self.depth += 1;
     }
-    
+
     pub fn exit_block(&mut self) {
         if self.depth > 0 {
             self.depth -= 1;
@@ -124,7 +164,7 @@ pub enum CommonToken {
     Number(f64),
     Integer(i64),
     Boolean(bool),
-    
+
     // Delimiters
     LeftBrace,
     RightBrace,
@@ -132,26 +172,26 @@ pub enum CommonToken {
     RightBracket,
     LeftParen,
     RightParen,
-    
+
     // Operators
     Equals,
     Comma,
     Semicolon,
     Colon,
     Dot,
-    
+
     // Keywords (can be extended by specific parsers)
     Keyword(String),
-    
+
     // Comments
     Comment(String),
-    
+
     // Whitespace (usually ignored but can be preserved)
     Whitespace(String),
-    
+
     // End of file
     Eof,
-    
+
     // Unknown/invalid token
     Invalid(String),
 }

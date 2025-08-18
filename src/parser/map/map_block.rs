@@ -1,5 +1,5 @@
-use crate::parser::{CommonToken, ParseError, ParseResult, Position};
 use crate::parser::map::BlockKind;
+use crate::parser::{CommonToken, ParseError, ParseResult, Position};
 
 /// Value types for attributes inside blocks.
 #[derive(Debug, Clone, PartialEq)]
@@ -15,8 +15,15 @@ pub enum AttrValue {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AttrItem {
-    Attribute { key: String, value: AttrValue, key_pos: Position },
-    SubBlockStart { kind: BlockKind, pos: Position },
+    Attribute {
+        key: String,
+        value: AttrValue,
+        key_pos: Position,
+    },
+    SubBlockStart {
+        kind: BlockKind,
+        pos: Position,
+    },
     End,
 }
 
@@ -44,10 +51,15 @@ pub struct BlockReader<'a> {
 
 impl<'a> BlockReader<'a> {
     pub fn new(tokens: &'a [(CommonToken, Position)], start_index: usize) -> Self {
-        Self { tokens, i: start_index }
+        Self {
+            tokens,
+            i: start_index,
+        }
     }
 
-    pub fn index(&self) -> usize { self.i }
+    pub fn index(&self) -> usize {
+        self.i
+    }
 
     fn peek(&self) -> Option<&(CommonToken, Position)> {
         self.tokens.get(self.i)
@@ -86,7 +98,7 @@ impl<'a> BlockReader<'a> {
             CommonToken::RightBrace => return Ok(AttrItem::End),
 
             CommonToken::Keyword(ref k) | CommonToken::Identifier(ref k) => {
-                if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::LeftBrace)) {
+                if matches!(self.peek().map(|(t, _)| t), Some(CommonToken::LeftBrace)) {
                     if let Some(kind) = BlockKind::from_ident(k) {
                         return Ok(AttrItem::SubBlockStart { kind, pos });
                     } else {
@@ -99,9 +111,9 @@ impl<'a> BlockReader<'a> {
                 }
 
                 let key = k.clone();
-                if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Equals)) {
+                if matches!(self.peek().map(|(t, _)| t), Some(CommonToken::Equals)) {
                     self.i += 1;
-                } else if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Colon)) {
+                } else if matches!(self.peek().map(|(t, _)| t), Some(CommonToken::Colon)) {
                     return Err(ParseError::UnexpectedToken {
                         expected: "'='".into(),
                         found: ":".into(),
@@ -112,7 +124,11 @@ impl<'a> BlockReader<'a> {
                 let value = self.read_value()?;
                 self.skip_separators();
 
-                Ok(AttrItem::Attribute { key, value, key_pos: pos })
+                Ok(AttrItem::Attribute {
+                    key,
+                    value,
+                    key_pos: pos,
+                })
             }
 
             other => Err(ParseError::UnexpectedToken {
@@ -168,16 +184,23 @@ impl<'a> BlockReader<'a> {
                 // Array: [ v, v, v ]
                 let mut vals = Vec::new();
                 loop {
-                    if let Some((t,_)) = self.tokens.get(self.i) {
+                    if let Some((t, _)) = self.tokens.get(self.i) {
                         match t.clone() {
-                            CommonToken::RightBracket => { self.i += 1; break; }
+                            CommonToken::RightBracket => {
+                                self.i += 1;
+                                break;
+                            }
                             _ => {
                                 let v = self.read_value()?;
                                 vals.push(v);
-                                if matches!(self.peek().map(|(t,_)| t), Some(CommonToken::Comma)) { self.i += 1; }
+                                if matches!(self.peek().map(|(t, _)| t), Some(CommonToken::Comma)) {
+                                    self.i += 1;
+                                }
                             }
                         }
-                    } else { return Err(ParseError::UnexpectedEof); }
+                    } else {
+                        return Err(ParseError::UnexpectedEof);
+                    }
                 }
                 Ok(AttrValue::Array(vals))
             }
@@ -206,11 +229,13 @@ mod tests {
 
     #[test]
     fn reads_simple_attributes_and_end() {
-    let tokens = tokenize("{ width = 800; height = 600 }");
+        let tokens = tokenize("{ width = 800; height = 600 }");
         // Start index is after '{'
         let mut i = 0;
         // find '{'
-        while !matches!(tokens[i].0, CommonToken::LeftBrace) { i += 1; }
+        while !matches!(tokens[i].0, CommonToken::LeftBrace) {
+            i += 1;
+        }
         let mut rdr = BlockReader::new(&tokens, i + 1);
 
         match rdr.next_item().unwrap() {
@@ -234,7 +259,9 @@ mod tests {
     fn reads_tuples_and_arrays() {
         let tokens = tokenize("{ from = (0, 1.5, -5); list = [1, 2, (3,4)] }");
         let mut i = 0;
-        while !matches!(tokens[i].0, CommonToken::LeftBrace) { i += 1; }
+        while !matches!(tokens[i].0, CommonToken::LeftBrace) {
+            i += 1;
+        }
         let mut rdr = BlockReader::new(&tokens, i + 1);
 
         match rdr.next_item().unwrap() {
@@ -266,7 +293,9 @@ mod tests {
         let tokens = tokenize("{ pattern { ambient = 0.1 } }");
         // tokens: {, pattern, {, ambient, =, 0.1, }, }
         let mut i = 0;
-        while !matches!(tokens[i].0, CommonToken::LeftBrace) { i += 1; }
+        while !matches!(tokens[i].0, CommonToken::LeftBrace) {
+            i += 1;
+        }
         let mut rdr = BlockReader::new(&tokens, i + 1);
 
         match rdr.next_item().unwrap() {
