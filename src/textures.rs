@@ -1,4 +1,5 @@
 use crate::color::Color;
+use image;
 
 #[derive(Debug, Clone)]
 pub enum Texture {
@@ -32,7 +33,7 @@ pub struct ImageCrateLoader;
 
 impl TextureLoader for ImageCrateLoader {
     fn load_image(&self, path: &str) -> Result<Texture, String> {
-        let img = image::open(path).map_err(|e| e.to_string())?.to_rgba8();
+        let img = image::open(path).map_err(|e: image::ImageError | e.to_string())?.to_rgba8();
         let (w, h) = img.dimensions();
         Ok(Texture::ImageRgba8 { width: w, height: h, data: img.into_raw() })
     }
